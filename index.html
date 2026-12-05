@@ -1,0 +1,228 @@
+<!doctype html>
+<!--
+  DQM4 モンスター図鑑（GitHub Pages：index.html）
+  ・モンスターを足す時は script 内の M の配列に1件足すだけ。並べ替え・絞り込み・合計は自動で計算されます
+      gr … 成長度の★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ]
+      tr … 特性（通常）  lt … 特性（サイズ特有：Lなど）  ["名前", 解放Lv]（解放Lvが無い時は名前だけ）
+      hg … 配合 [[親1, ランク], [親2, ランク]] を1組として、複数あれば並べる
+  ・親が図鑑にいる時は、親の名前を押すとそのモンスターに飛びます
+  ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
+-->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea">
+<title>DQM4 モンスター図鑑</title>
+<meta name="apple-mobile-web-app-title" content="DQM4図鑑">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{
+  --paper:hsl(40 30% 94%);--sheet:hsl(40 46% 99%);--ink:hsl(40 20% 16%);--mute:hsl(40 10% 40%);
+  --line:hsl(40 22% 84%);--accent:hsl(205 45% 34%);--soft:hsl(205 45% 93%);--tint:hsl(40 34% 90%);
+  --dots:hsla(40,25%,45%,.10);--radar:hsl(140 55% 40%);--hi:hsl(352 70% 46%);--lo:hsl(210 75% 44%);--grid:hsl(40 18% 80%);
+  --f:"BIZ UDPGothic",sans-serif;
+  /* 文字の大きさは4段階だけ。強調は太字、補足は細字と色で */
+  --fs-s:1.06rem;--fs-m:1.16rem;--fs-l:1.36rem;--fs-xl:1.7rem;
+  /* ランク色 */
+  --rS:hsl(278 70% 60%);--rA:hsl(44 95% 46%);--rB:hsl(207 78% 56%);--rC:hsl(24 88% 56%);
+  --rD:hsl(330 62% 62%);--rE:hsl(187 70% 44%);--rF:hsl(106 46% 50%);--rG:hsl(0 0% 62%);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:hsl(40 12% 11%);--sheet:hsl(40 11% 15%);--ink:hsl(40 18% 93%);--mute:hsl(40 8% 66%);
+  --line:hsl(40 10% 27%);--accent:hsl(205 50% 66%);--soft:hsl(205 30% 20%);--tint:hsl(40 12% 19%);
+  --dots:hsla(40,20%,70%,.07);--radar:hsl(140 50% 52%);--hi:hsl(352 85% 70%);--lo:hsl(210 85% 70%);--grid:hsl(40 10% 32%);color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dots) 1.1px,transparent 1.1px);background-size:22px 22px;
+  color:var(--ink);font-family:var(--f);font-size:var(--fs-m);line-height:1.6;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));
+  padding-block:env(safe-area-inset-top,0px) calc(48px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.box{background:var(--sheet);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--line)}
+
+header{padding-block:16px 6px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacing:.04em}
+.tally{display:flex;gap:18px;margin:0}
+.tally div{display:flex;flex-direction:column}
+.tally dt{font-size:var(--fs-s);color:var(--mute);font-weight:700}
+.tally dd{margin:0;font-weight:700;font-size:var(--fs-l);line-height:1.2;font-variant-numeric:tabular-nums}
+
+/* 並べ替え・絞り込み（文字は小） */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:linear-gradient(var(--paper) 86%,transparent);padding-block:8px 12px}
+.sorter{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+.sorter:last-child{margin:0}
+.sorter .lb{font-size:var(--fs-s);color:var(--mute);font-weight:700;margin-right:2px}
+.sorter button{border:1px solid var(--line);background:var(--sheet);border-radius:11px;padding:4px 11px;font-size:var(--fs-s);font-weight:700}
+.sorter button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+
+/* ランク・サイズの札 */
+.rk{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:6px;font-weight:700;font-size:var(--fs-m);line-height:1;color:#fff;flex:none}
+.rk.S{background:var(--rS)}.rk.A{background:var(--rA)}.rk.B{background:var(--rB)}.rk.C{background:var(--rC)}
+.rk.D{background:var(--rD)}.rk.E{background:var(--rE)}.rk.F{background:var(--rF)}.rk.G{background:var(--rG)}
+.rk.sm{font-size:var(--fs-s)}
+.sz{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding-inline:3px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);font-weight:700;font-size:var(--fs-s);line-height:1;flex:none}
+
+/* モンスターのカード */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+.card{padding:12px;scroll-margin-top:110px;transition:box-shadow .3s}
+.card.flash{box-shadow:0 0 0 3px var(--accent)}
+.c-t{display:flex;align-items:center;gap:8px;min-width:0}
+.c-t .nm{font-weight:700;font-size:var(--fs-l);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.c-t .no{margin-left:auto;font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums}
+.c-m{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:8px;align-items:center;margin-top:8px}
+.c-m .radar{width:100%;height:auto;display:block}
+.sec{display:block;margin:0 0 2px;font-size:var(--fs-s);font-weight:700;color:var(--accent);border-bottom:2px solid var(--accent)}
+.c-r{display:flex;flex-direction:column;gap:10px;min-width:0}
+.c-r ul{list-style:none;margin:0;padding:0}
+.c-r li{font-weight:700;line-height:1.45;padding:2px 0}
+.hg li{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;font-weight:400}
+.hg .p{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.hg .nw{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.hg .x{color:var(--mute);font-size:var(--fs-s)}
+.hg button.p{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tr{margin-top:10px}
+.tr table{width:100%;border-collapse:collapse}
+.tr td{padding:4px 2px;border-bottom:1px solid var(--line);line-height:1.4}
+.tr td.n{font-weight:700}
+.tr td.lv{width:4.5em;text-align:right;color:var(--mute);font-size:var(--fs-s);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr td.lv b{color:var(--ink);font-size:var(--fs-m)}
+.tr tr.g td{padding-top:8px;border-bottom:0;font-size:var(--fs-s);color:var(--mute);font-weight:700}
+.tr tr.g td.lv{font-weight:700}
+.tr tr.g:first-child td{padding-top:0}
+.tr .gl-t{display:inline-flex;align-items:center;gap:6px}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+
+/* 六角形グラフ */
+.radar .lb{fill:var(--mute);font-family:var(--f);font-weight:700}
+.radar .vl{fill:var(--ink);font-family:var(--f);font-weight:700;stroke:var(--tint);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
+.radar .vl.s{fill:var(--hi)}.radar .vl.lo{fill:var(--lo)}
+.radar .frame{fill:var(--tint);stroke:var(--grid);stroke-width:1.5}
+.radar .gl{fill:none;stroke:var(--grid);stroke-width:1}
+.radar .area{fill:var(--radar);fill-opacity:.35;stroke:var(--radar);stroke-width:2.5;stroke-linejoin:round}
+.radar .tv{fill:var(--ink);font-family:var(--f);font-weight:700;stroke:var(--tint);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.radar .tl{fill:var(--mute);font-family:var(--f);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>DQM4 モンスター図鑑</h1>
+  <dl class="tally"><div><dt>登録</dt><dd id="cnt">0</dd></div></dl>
+</header>
+<div class="bar" id="bar"></div>
+<main id="list" class="grid"></main>
+</div>
+<script>
+/* ===== データ：1体＝1件。gr は ★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ] ===== */
+const M=[
+  {no:1,nm:"サバクくじら",sz:"L",rk:"C",
+   gr:[4,3,3,2,1,2],
+   sk:["プレデター"],
+   tr:[["ときどきバイキルト"],["火のコツ",20],["幻惑ブレイク大",40]],
+   lt:[["2〜3回行動"],["プレッシャー"],["全体攻撃",60]],
+   hg:[[["ギガントヒルズ","E"],["枯れころがし","D"]]]},
+];
+
+const RANKS=["S","A","B","C","D","E","F","G"];
+const GR_L=["HP","MP","攻","守","早","賢"];
+const GR_MAX=5;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
+const sz=s=>`<span class="sz">${esc(s)}</span>`;
+
+/* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
+let st={sort:"no",rk:"all",sz:"all"};
+try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
+
+/* ===== 成長度の六角形：ゲームと同じ並び（上から時計回りに HP・MP・賢・早・守・攻）、内側の角に★の数（4以上は赤、1は青） ===== */
+const ORDER=[0,1,5,4,3,2];
+function radar(g){
+  const W=200,H=200,R=72,cx=W/2,cy=H/2,FS=17;
+  const pt=(i,f)=>{const a=(-90+60*i)*Math.PI/180;return[cx+Math.cos(a)*R*f,cy+Math.sin(a)*R*f]};
+  const P=a=>a.map(n=>n.toFixed(1)).join(",");
+  const poly=f=>[0,1,2,3,4,5].map(i=>P(pt(i,f))).join(" ");
+  let s=`<svg class="radar" viewBox="0 0 ${W} ${H}" role="img" aria-label="成長度：${GR_L.map((l,i)=>l+g[i]).join("、")}">`;
+  s+=`<polygon class="frame" points="${poly(1)}"/>`;
+  [.2,.4,.6,.8].forEach(f=>s+=`<polygon class="gl" points="${poly(f)}"/>`);
+  for(let i=0;i<6;i++)s+=`<line class="gl" x1="${cx}" y1="${cy}" x2="${pt(i,1)[0].toFixed(1)}" y2="${pt(i,1)[1].toFixed(1)}"/>`;
+  s+=`<polygon class="area" points="${ORDER.map((k,i)=>P(pt(i,Math.max(.05,g[k]/GR_MAX)))).join(" ")}"/>`;
+  ORDER.forEach((k,i)=>{
+    const[lx,ly]=pt(i,1.17),[vx,vy]=pt(i,.72),v=g[k];
+    s+=`<text class="lb" x="${lx.toFixed(1)}" y="${(ly+FS*.36).toFixed(1)}" font-size="${FS}" text-anchor="middle">${GR_L[k]}</text>`;
+    s+=`<text class="vl${v>=4?" s":v<=1?" lo":""}" x="${vx.toFixed(1)}" y="${(vy+FS*.36).toFixed(1)}" font-size="${FS}" text-anchor="middle">${v}</text>`;
+  });
+  s+=`<text class="tl" x="${cx}" y="${cy-6}" font-size="12" text-anchor="middle">合計</text>`;
+  s+=`<text class="tv" x="${cx}" y="${cy+14}" font-size="${FS}" text-anchor="middle">${sum(g)}</text>`;
+  return s+"</svg>";
+}
+
+/* ===== 並べ替え・絞り込みの札（データにあるランク・サイズだけ出す） ===== */
+function bar(){
+  const ranks=RANKS.filter(r=>M.some(m=>m.rk===r));
+  const sizes=[...new Set(M.map(m=>m.sz))];
+  const b=(k,v,t)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${t}</button>`;
+  return `<div class="sorter"><span class="lb">並び</span>${b("sort","no","番号")}${b("sort","rk","ランク")}${b("sort","gr","成長度")}</div>`+
+    `<div class="sorter"><span class="lb">ランク</span>${b("rk","all","すべて")}${ranks.map(r=>b("rk",r,r)).join("")}`+
+    `<span class="lb" style="margin-left:8px">サイズ</span>${b("sz","all","すべて")}${sizes.map(s=>b("sz",s,s)).join("")}</div>`;
+}
+
+/* ===== カード ===== */
+const byName=Object.fromEntries(M.map(m=>[m.nm,m]));
+function parent([n,r]){
+  const inner=`${r?rk(r,"sm"):""}<span>${esc(n)}</span>`;
+  return byName[n]?`<button class="p" data-go="${byName[n].no}">${inner}</button>`:`<span class="p">${inner}</span>`;
+}
+function trRows(list){
+  return list.map(([n,lv])=>`<tr><td class="n">${esc(n)}</td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
+}
+function card(m){
+  return `<article class="card box" id="m${m.no}">
+  <div class="c-t">${rk(m.rk)}<span class="nm">${esc(m.nm)}</span>${sz(m.sz)}<span class="no">No.${m.no}</span></div>
+  <div class="c-m">
+    ${radar(m.gr)}
+    <div class="c-r">
+      <div><span class="sec">スキル</span><ul>${m.sk.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
+      <div class="hg"><span class="sec">配合</span><ul>${(m.hg||[]).map(([a,b])=>`<li>${parent(a)}<span class="nw"><span class="x">×</span>${parent(b)}</span></li>`).join("")||`<li class="x">未登録</li>`}</ul></div>
+    </div>
+  </div>
+  <div class="tr"><span class="sec">特性</span><table>
+    <tr class="g"><td>通常</td><td class="lv">解放Lv</td></tr>${trRows(m.tr)}
+    ${m.lt&&m.lt.length?`<tr class="g"><td><span class="gl-t">${sz(m.sz)}サイズ特性</span></td><td></td></tr>${trRows(m.lt)}`:""}
+  </table></div>
+</article>`;
+}
+
+function render(){
+  document.getElementById("cnt").textContent=M.length;
+  document.getElementById("bar").innerHTML=bar();
+  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz));
+  const ri=r=>RANKS.indexOf(r);
+  if(st.sort==="rk")L=[...L].sort((a,b)=>ri(a.rk)-ri(b.rk)||a.no-b.no);
+  else if(st.sort==="gr")L=[...L].sort((a,b)=>sum(b.gr)-sum(a.gr)||a.no-b.no);
+  else L=[...L].sort((a,b)=>a.no-b.no);
+  document.getElementById("list").innerHTML=L.map(card).join("")||`<p class="empty">あてはまるモンスターがいません</p>`;
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-k],[data-go]");if(!t)return;
+  if(t.dataset.k){st[t.dataset.k]=t.dataset.v;save();return render()}
+  if(t.dataset.go){
+    let el=document.getElementById("m"+t.dataset.go);
+    if(!el){st.rk="all";st.sz="all";save();render();el=document.getElementById("m"+t.dataset.go)}
+    el.scrollIntoView({behavior:"smooth",block:"start"});
+    el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200);
+  }
+});
+render();
+</script>
+</body>
+</html>
