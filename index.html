@@ -6,7 +6,8 @@
       tr … 特性（通常）  lt … Lサイズ特性（Lマークの特性）  ["名前", 解放Lv]（解放Lvが無い時は名前だけ）
       hg … 配合 [親1, 親2] を1組として、ゲームの並び順で足す。親は ["名前", "ランク", +値]（+値が無い時は省略）、？？？の親は null
       kt … 系統（スライム・ドラゴン・自然・魔獣・物質・悪魔・ゾンビ）  sp:1 … 特殊配合のモンスター（検索結果のキラキラアイコン）
-      配合の組の3つ目に 1 を入れると特殊配合の組（ゲームの配合リストで◆が付いている組）として金色の枠になります
+      pl:1 … プラス値配合のモンスター（検索結果の赤い＋アイコン）
+      配合の組の3つ目に "sp" を入れると特殊配合の組（◆）、"pl" を入れるとプラス値配合の組（赤い＋）として枠に色が付きます
   ・親が図鑑にいる時は、親の名前を押すとそのモンスターに飛びます
   ・イラストは images/monster/ に No. を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
@@ -78,6 +79,7 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .card.flash{box-shadow:0 0 0 3px var(--accent)}
 .c-t{display:flex;align-items:center;gap:8px;min-width:0}
 .c-t .nm{font-weight:700;font-size:var(--fs-l);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.c-t .nm.long{letter-spacing:-.1em}
 .c-t .no{margin-left:auto;font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums}
 .c-m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
 .c-m .radar{width:100%;height:auto;display:block}
@@ -123,7 +125,9 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .sorter .spb{display:inline-flex;align-items:center;gap:4px}
 .hp{position:relative}
 .hp.sp{border:1.5px solid hsl(44 90% 48%);background:hsla(44,90%,55%,.12)}
-.hp.sp>.spx{position:absolute;top:-8px;right:-8px;width:1.4em;height:1.4em}
+.hp.pl{border:1.5px solid hsl(352 72% 52%);background:hsla(352,72%,55%,.08)}
+.hp .hm{position:absolute;top:-8px;right:-8px;display:flex;gap:2px}
+.hp .hm .spx{width:1.4em;height:1.4em}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
 
 /* 六角形グラフ */
@@ -154,7 +158,7 @@ const M=[
    sk:["プレデター"],
    tr:[["ときどきバイキルト"],["火のコツ",20],["幻惑ブレイク大",40]],
    lt:[["2〜3回行動"],["プレッシャー"],["全体攻撃",60]],
-   hg:[[["ギガントヒルズ","E"],["枯れころがし","D"],1],
+   hg:[[["ギガントヒルズ","E"],["枯れころがし","D"],"sp"],
        [["ポイズンリザード","G",1],null],
        [["ポイズンリザード","G",1],null],
        [["ポイズンリザード","G",1],null]]},
@@ -163,10 +167,10 @@ const M=[
    sk:["アンチブレス"],
    tr:[["みかわしアップ大"],["マヒブレイク大",20],["くじけぬ心",40]],
    lt:[["1〜3回行動"],["いきなりインテ"],["風ブレイク大",60]],
-   hg:[[["ドラキー","G"],null,1],
-       [["オーク","F",1],null,1],
-       [["おおねずみ","G"],null,1],
-       [["くびながイタチ","G"],null,1]]},
+   hg:[[["ドラキー","G"],null,"sp"],
+       [["オーク","F",1],null,"sp"],
+       [["おおねずみ","G"],null,"sp"],
+       [["くびながイタチ","G"],null,"sp"]]},
   {no:3,nm:"サイレス",sz:"S",rk:"D",kt:"悪魔",
    gr:[3,4,4,4,3,3],
    sk:["まどう"],
@@ -208,19 +212,19 @@ const M=[
    sk:["おじゃま虫"],
    tr:[["ねむり攻撃"],["きょうせんし",20],["ねむりブレイク大",40]],
    lt:[["1〜3回行動"],["くじけぬ心"],["スモールキラー",60]],
-   hg:[[["きりかぶおばけ","G"],null,1],
-       [["がいこつ","G"],null,1],
-       [["スキッパー","G"],null,1],
-       [["おばけキノコ","G"],null,1]]},
+   hg:[[["きりかぶおばけ","G"],null,"sp"],
+       [["がいこつ","G"],null,"sp"],
+       [["スキッパー","G"],null,"sp"],
+       [["おばけキノコ","G"],null,"sp"]]},
   {no:8,nm:"ダンジョンえび",sz:"S",rk:"D",kt:"自然",sp:1,
    gr:[3,3,4,5,2,1],
    sk:["ガーディアン"],
    tr:[["れんぞく×3"],["会心率アップ大",20],["しっぺがえし",40]],
    lt:[["1〜2回行動"],["いきなりスカラ"],["医術士",60]],
-   hg:[[["フォンデュ","G"],null,1],
-       [["とげぼうず","G"],null,1],
-       [["ドロザラー","G"],null,1],
-       [["ランタンこぞう","G"],null,1]]},
+   hg:[[["フォンデュ","G"],null,"sp"],
+       [["とげぼうず","G"],null,"sp"],
+       [["ドロザラー","G"],null,"sp"],
+       [["ランタンこぞう","G"],null,"sp"]]},
   {no:9,nm:"じごくのハサミ",sz:"S",rk:"D",kt:"自然",
    gr:[3,2,3,5,2,4],
    sk:["プロテクト"],
@@ -271,7 +275,7 @@ const M=[
    sk:["アンデッド"],
    tr:[["ときどきピオラ"],["ピンチで会心",20],["ピンチで魔力暴走",40]],
    lt:[["1〜3回行動"],["おいうち"],["背水の陣",60]],
-   hg:[[["がいこつ","G"],null,1],
+   hg:[[["がいこつ","G"],null,"sp"],
        [["きりかぶおばけ","G"],["ギガントヒルズ","E"]],
        [["がいこつ","G"],["ギガントヒルズ","E"]],
        [["スキッパー","G"],["ギガントヒルズ","E"]]]},
@@ -298,13 +302,13 @@ const M=[
    sk:["息吹"],
    tr:[["地のコツ"],["ときどきインテ",20],["電撃ブレイク大",40]],
    lt:[["1〜3回行動"],["メタルキラー"],["根に持つタイプ",60]],
-   hg:[[["ドラゴスライム","F",1],["ビッグハット","G"],1]]},
+   hg:[[["ドラゴスライム","F",1],["ビッグハット","G"],"sp"]]},
   {no:18,nm:"ダックスビル",sz:"S",rk:"E",kt:"魔獣",sp:1,
    gr:[3,1,3,3,2,3],
    sk:["ダウナー"],
    tr:[["れんぞく×4"],["おだてじょうず",20],["幻惑ブレイク大",40]],
    lt:[["1〜3回行動"],["みかわしアップ超"],["かいひほんのう",60]],
-   hg:[[["ももんじゃ","G"],null,1],
+   hg:[[["ももんじゃ","G"],null,"sp"],
        [["オーク","F",1],["ギガントヒルズ","E"]],
        [["おおねずみ","G"],["ギガントヒルズ","E"]],
        [["くびながイタチ","G"],["ギガントヒルズ","E"]]]},
@@ -313,10 +317,10 @@ const M=[
    sk:["光の心"],
    tr:[["みかわしアップ大"],["ラストスタンド",20],["ピンチで会心",40]],
    lt:[["1〜3回行動"],["光ブレイク大"],["全体攻撃",60]],
-   hg:[[["ポイズンリザード","G",1],null,1],
-       [["コドラ","G"],null,1],
-       [["はなまきドラゴ","G"],null,1],
-       [["フェアリードラゴン","G"],null,1]]},
+   hg:[[["ポイズンリザード","G",1],null,"sp"],
+       [["コドラ","G"],null,"sp"],
+       [["はなまきドラゴ","G"],null,"sp"],
+       [["フェアリードラゴン","G"],null,"sp"]]},
   {no:20,nm:"リザードマン",sz:"S",rk:"E",kt:"ドラゴン",
    gr:[3,2,3,3,1,4],
    sk:["プリンス"],
@@ -340,10 +344,100 @@ const M=[
    sk:["バンデッド"],
    tr:[["きょうせんし"],["どくブレイク大",20],["とうそうほんのう",40]],
    lt:[["1〜3回行動"],["どく攻撃"],["背水の陣",60]],
-   hg:[[["きりかぶおばけ","G"],null,1],
-       [["がいこつ","G"],null,1],
-       [["スキッパー","G"],null,1],
-       [["おばけキノコ","G"],null,1]]},
+   hg:[[["きりかぶおばけ","G"],null,"sp"],
+       [["がいこつ","G"],null,"sp"],
+       [["スキッパー","G"],null,"sp"],
+       [["おばけキノコ","G"],null,"sp"]]},
+  {no:23,nm:"ゆうれいせんちょう",sz:"S",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[4, 4, 4, 4, 3, 5],
+   sk:["怨念"],
+   tr:[["ピンチで会心"],["弱体化ブレイク大",20],["闇のコツ",40]],
+   lt:[["1〜3回行動"],["マヒ攻撃"],["根に持つタイプ",60]],
+   hg:[[["フロッガー","G"],["おばけキノコ","G"],"pl"],
+       [["フロッガー","G"],["ナイトウイプス","G"],"pl"],
+       [["フロッガー","G"],["メラゴースト","G"],"pl"],
+       [["フロッガー","G"],["マドハンド","F"],"pl"]]},
+  {no:24,nm:"まおうのつかい",sz:"S",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[3, 2, 4, 3, 2, 5],
+   sk:["デストロイ"],
+   tr:[["1〜2回行動"],["弱体化ブレイク大",20],["氷結のコツ",40]],
+   lt:[["しっぺがえし"],["ピンチで会心"],["くじけぬ心",60]],
+   hg:[[["ドラキー","G"],["おばけキノコ","G"],"pl"],
+       [["ドラキー","G"],["ナイトウイプス","G"],"pl"],
+       [["ドラキー","G"],["メラゴースト","G"],"pl"],
+       [["ドラキー","G"],["マドハンド","F"],"pl"]]},
+  {no:25,nm:"フェイスボール",sz:"S",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[3, 5, 2, 5, 4, 5],
+   sk:["デビルスマイル"],
+   tr:[["マヒブレイク大"],["火ブレイク大",20],["ねむりブレイク大",40]],
+   lt:[["1〜3回行動"],["どくブレイク大"],["氷結ブレイク大",60]],
+   hg:[[["ドラゴスライム","F",1],["おばけキノコ","G"],"pl"],
+       [["ドラゴスライム","F",1],["ナイトウイプス","G"],"pl"],
+       [["ドラゴスライム","F",1],["メラゴースト","G"],"pl"],
+       [["ドラゴスライム","F",1],["マドハンド","F"],"pl"]]},
+  {no:26,nm:"フーラズーラ",sz:"S",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[4, 3, 4, 4, 3, 5],
+   sk:["怨念"],
+   tr:[["どくブレイク大"],["弱体化ブレイク大",20],["闇のコツ",40]],
+   lt:[["1〜3回行動"],["デスボディ"],["いやがらせ",60]],
+   hg:[[["フォンデュ","G"],["おばけキノコ","G"],"pl"],
+       [["フォンデュ","G"],["ナイトウイプス","G"],"pl"],
+       [["フォンデュ","G"],["メラゴースト","G"],"pl"],
+       [["フォンデュ","G"],["マドハンド","F"],"pl"]]},
+  {no:27,nm:"スカルドン",sz:"L",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[5, 2, 2, 3, 1, 3],
+   sk:["アイスバーン"],
+   tr:[["氷結のコツ"],["プレッシャー",20],["ラストスタンド",40]],
+   lt:[["2〜3回行動"],["ロケットスタート"],["背水の陣",60]],
+   hg:[[["ポイズンリザード","G",1],["おばけキノコ","G"],"pl"],
+       [["ポイズンリザード","G",1],["ナイトウイプス","G"],"pl"],
+       [["ポイズンリザード","G",1],["メラゴースト","G"],"pl"],
+       [["ポイズンリザード","G",1],["マドハンド","F"],"pl"]]},
+  {no:28,nm:"しにがみきぞく",sz:"S",rk:"B",kt:"ゾンビ",pl:1,
+   gr:[3, 3, 3, 4, 3, 3],
+   sk:["ダークホース"],
+   tr:[["1〜2回行動"],["氷結ブレイク大",20],["ザキ攻撃",40]],
+   lt:[["根に持つタイプ"],["ときどきバイキルト"],["癒やしの大力",60]],
+   hg:[[["オーク","F",1],["おばけキノコ","G"],"pl"],
+       [["オーク","F",1],["ナイトウイプス","G"],"pl"],
+       [["オーク","F",1],["メラゴースト","G"],"pl"],
+       [["オーク","F",1],["マドハンド","F"],"pl"]]},
+  {no:29,nm:"メガトンケイル",sz:"L",rk:"B",kt:"悪魔",pl:1,
+   gr:[5, 2, 4, 4, 1, 3],
+   sk:["ヘビー級"],
+   tr:[["ショック攻撃"],["ラストスタンド",20],["ぼうえいほんのう",40]],
+   lt:[["2回行動"],["スモールキラー"],["全体攻撃",60]],
+   hg:[[["フォンデュ","G"],["ドルイド","G"],"pl"],
+       [["ドラキー","G"],["ギズモ","G"],"pl"],
+       [["ドラキー","G"],["くみひもこぞう","G"],"pl"],
+       [["リップス","G"],["ギズモ","G"],"pl"]]},
+  {no:30,nm:"バルバロッサ",sz:"S",rk:"B",kt:"悪魔",pl:1,
+   gr:[4, 5, 4, 3, 3, 5],
+   sk:["ソーサラー"],
+   tr:[["火のコツ"],["魔力の風",20],["いきなりインテ",40]],
+   lt:[["2回行動"],["爆発ブレイク大"],["ふっかつの祈り",60]],
+   hg:[[["ドラキー","G"],["おおにわとり","G"],"pl"],
+       [["ドラキー","G"],["プチアーノン","G"],"pl"],
+       [["ドラキー","G"],["枯れころがし","D"],"pl"],
+       [["フロッガー","G"],["ドルイド","G"],"pl"]]},
+  {no:31,nm:"セルゲイナス",sz:"S",rk:"B",kt:"悪魔",pl:1,
+   gr:[3, 3, 3, 5, 5, 5],
+   sk:["魔氷壁"],
+   tr:[["氷結のコツ"],["アンチみかわし",20],["回復のコツ",40]],
+   lt:[["1〜3回行動"],["会心率アップ超"],["全ガードブレイク",60]],
+   hg:[[["ドラキー","G"],["おおきづち","G"],"pl"],
+       [["ドラキー","G"],["しましまキャット","G"],"pl"],
+       [["ドラキー","G"],["ビッグハット","G"],"pl"],
+       [["ドラキー","G"],["ワンワンダック","G"],"pl"]]},
+  {no:32,nm:"ギガンテス",sz:"L",rk:"B",kt:"悪魔",pl:1,
+   gr:[5, 3, 4, 4, 1, 1],
+   sk:["クラッシャー"],
+   tr:[["ファイターズハイ"],["会心率アップ大",20],["くじけぬ心",40]],
+   lt:[["1〜3回行動"],["地ブレイク大"],["秘めたるチカラ",60]],
+   hg:[[["ドラキー","G"],["バブルスライム","G"],"pl"],
+       [["ドラキー","G"],["マンドラ","G"],"pl"],
+       [["ドラゴスライム","F",1],["ドルイド","G"],"pl"],
+       [["リップス","G"],["バブルスライム","G"],"pl"]]},
 ];
 
 const RANKS=["S","A","B","C","D","E","F","G"];
@@ -359,6 +453,7 @@ const KEI_SVG=[
   '<path d="M11 21.5V11H8.2L6.5 3.5l3 3.8H11V2.5h2v4.8h1.5l3-3.8-1.7 7.5H13v10.5z"/>',
   '<path fill-rule="evenodd" d="M12 2.8a8.2 8.2 0 0 0-8.2 8.2c0 2.7 1.2 4.6 3.1 5.7v3.8h10.2v-3.8c1.9-1.1 3.1-3 3.1-5.7A8.2 8.2 0 0 0 12 2.8zM8.6 9.2a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zm6.8 0a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM12 14l1.2 2.2h-2.4z"/>'];
 const kt=k=>{const i=KEI.indexOf(k);return i<0?"":`<span class="kt k${i}" title="${k}系"><svg viewBox="0 0 24 24" aria-label="${k}系">${KEI_SVG[i]}</svg></span>`};
+const PLX=`<span class="spx" title="プラス値配合"><svg viewBox="0 0 24 24" aria-label="プラス値配合"><rect x="2" y="2" width="20" height="20" rx="6" fill="hsl(352 72% 48%)"/><path d="M10.2 5.5h3.6v4.7h4.7v3.6h-4.7v4.7h-3.6v-4.7H5.5v-3.6h4.7z" fill="#fff"/></svg></span>`;
 const SPX=`<span class="spx" title="特殊配合"><svg viewBox="0 0 24 24" aria-label="特殊配合"><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="hsl(44 92% 50%)" stroke="hsl(36 80% 34%)" stroke-width="1.2"/><path d="M12 6.2l1.4 4.4 4.4 1.4-4.4 1.4-1.4 4.4-1.4-4.4L6.2 12l4.4-1.4z" fill="#fff"/></svg></span>`;
 const GR_MAX=5;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -367,7 +462,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={sort:"no",rk:"all",sz:"all",kt:"all",sp:"all"};
+let st={sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all"};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -401,7 +496,8 @@ function bar(){
   return `<div class="sorter"><span class="lb">並び</span>${b("sort","no","番号")}${b("sort","rk","ランク")}${b("sort","gr","成長度")}</div>`+
     `<div class="sorter"><span class="lb">ランク</span>${b("rk","all","すべて")}${ranks.map(r=>b("rk",r,r)).join("")}</div>`+
     `<div class="sorter"><span class="lb">サイズ</span>${b("sz","all","すべて")}${sizes.map(s=>b("sz",s,s)).join("")}`+
-    `<button class="spb" style="margin-left:8px" data-k="sp" data-v="${st.sp==="1"?"all":"1"}" aria-pressed="${st.sp==="1"}">${SPX}特殊配合</button></div>`+
+    `</div><div class="sorter"><span class="lb">配合</span><button class="spb" data-k="sp" data-v="${st.sp==="1"?"all":"1"}" aria-pressed="${st.sp==="1"}">${SPX}特殊配合</button>`+
+    `<button class="spb" data-k="pl" data-v="${st.pl==="1"?"all":"1"}" aria-pressed="${st.pl==="1"}">${PLX}プラス値配合</button></div>`+
     `<div class="sorter kr"><span class="lb">系統</span>${b("kt","all","すべて")}${KEI.filter(k=>M.some(m=>m.kt===k)).map(k=>`<button class="kb" data-k="kt" data-v="${k}" aria-pressed="${st.kt===k}">${kt(k)}</button>`).join("")}</div>`;
 }
 
@@ -420,21 +516,21 @@ function trRows(list){
 }
 function card(m){
   return `<article class="card box" id="m${m.no}">
-  <div class="c-t">${rk(m.rk)}${kt(m.kt)}<span class="nm">${esc(m.nm)}</span>${sz(m.sz)}${m.sp?SPX:""}<span class="no">No.${m.no}</span></div>
+  <div class="c-t">${rk(m.rk)}${kt(m.kt)}<span class="nm${[...m.nm].length>=8?" long":""}">${esc(m.nm)}</span>${sz(m.sz)}${m.sp?SPX:""}${m.pl?PLX:""}<span class="no">No.${m.no}</span></div>
   <div class="c-m">${img(m)}${radar(m.gr)}</div>
   <div class="blk"><span class="sec">スキル</span><div class="sk">${m.sk.map(s=>`<span>${esc(s)}</span>`).join("")}</div></div>
   <div class="tr"><span class="sec">特性</span><table>
     <tr class="g"><td>通常</td><td class="lv">解放Lv</td></tr>${trRows(m.tr)}
     ${m.lt&&m.lt.length?`<tr class="g"><td><span class="gl-t">${sz("L")}サイズ特性</span></td><td></td></tr>${trRows(m.lt)}`:""}
   </table></div>
-  <div class="blk"><span class="sec">配合</span><div class="hg">${(m.hg||[]).map(([a,b,x])=>`<div class="hp${x?" sp":""}">${parent(a,"親1")}${parent(b,"親2")}${x?SPX:""}</div>`).join("")||`<p class="empty">未登録</p>`}</div></div>
+  <div class="blk"><span class="sec">配合</span><div class="hg">${(m.hg||[]).map(([a,b,x=""])=>`<div class="hp${x.includes("sp")?" sp":""}${x.includes("pl")?" pl":""}">${parent(a,"親1")}${parent(b,"親2")}${x?`<span class="hm">${x.includes("sp")?SPX:""}${x.includes("pl")?PLX:""}</span>`:""}</div>`).join("")||`<p class="empty">未登録</p>`}</div></div>
 </article>`;
 }
 
 function render(){
   document.getElementById("cnt").textContent=M.length;
   document.getElementById("bar").innerHTML=bar();
-  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt)&&(st.sp==="all"||m.sp));
+  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt)&&(st.sp==="all"||m.sp)&&(st.pl==="all"||m.pl));
   const ri=r=>RANKS.indexOf(r);
   if(st.sort==="rk")L=[...L].sort((a,b)=>ri(a.rk)-ri(b.rk)||a.no-b.no);
   else if(st.sort==="gr")L=[...L].sort((a,b)=>sum(b.gr)-sum(a.gr)||a.no-b.no);
