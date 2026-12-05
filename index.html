@@ -4,8 +4,9 @@
   ・モンスターを足す時は script 内の M の配列に1件足すだけ。並べ替え・絞り込み・合計は自動で計算されます
       gr … 成長度の★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ]
       tr … 特性（通常）  lt … 特性（サイズ特有：Lなど）  ["名前", 解放Lv]（解放Lvが無い時は名前だけ）
-      hg … 配合 [[親1, ランク], [親2, ランク]] を1組として、複数あれば並べる
+      hg … 配合 [親1, 親2, +値] を1組として、ゲームの並び順で足す。親は ["名前", "ランク", Lv]（Lvが無い時は省略）、？？？の親は null
   ・親が図鑑にいる時は、親の名前を押すとそのモンスターに飛びます
+  ・イラストは images/monster/ に No. を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -76,18 +77,29 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .c-t{display:flex;align-items:center;gap:8px;min-width:0}
 .c-t .nm{font-weight:700;font-size:var(--fs-l);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .c-t .no{margin-left:auto;font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums}
-.c-m{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:8px;align-items:center;margin-top:8px}
+.c-m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
 .c-m .radar{width:100%;height:auto;display:block}
+.illust{aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--tint);display:grid;place-items:center}
+.illust img{width:100%;height:100%;object-fit:contain;display:block}
+.illust .ph{display:none;color:var(--mute);font-size:var(--fs-s);text-align:center;line-height:1.4;padding:6px}
+.illust.none{border:2px dashed var(--line);background:none}
+.illust.none .ph{display:block}
 .sec{display:block;margin:0 0 2px;font-size:var(--fs-s);font-weight:700;color:var(--accent);border-bottom:2px solid var(--accent)}
-.c-r{display:flex;flex-direction:column;gap:10px;min-width:0}
-.c-r ul{list-style:none;margin:0;padding:0}
-.c-r li{font-weight:700;line-height:1.45;padding:2px 0}
-.hg li{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;font-weight:400}
-.hg .p{display:inline-flex;align-items:center;gap:4px;min-width:0}
-.hg .nw{display:inline-flex;align-items:center;gap:5px;min-width:0}
-.hg .x{color:var(--mute);font-size:var(--fs-s)}
-.hg button.p{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.tr{margin-top:10px}
+.blk{margin-top:12px}
+.sk{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700;padding:2px}
+/* 配合：1組ずつ札にして、親1・親2を縦に並べる */
+.hg{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.hp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.hp .pp{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pr{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.35}
+.pr .pl{flex:none;font-size:var(--fs-s);color:var(--mute);font-weight:700;width:1.9em}
+.pr .pn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pr .lv{flex:none;font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums}
+.pr.unk .pn{color:var(--mute);letter-spacing:.08em}
+.rk.q{background:none;border:1.5px dashed var(--mute);color:var(--mute)}
+.pr button.pn{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-align:left}
+.plus{font-weight:700;font-size:var(--fs-m);color:#fff;background:var(--hi);border-radius:99px;padding:1px 9px;font-variant-numeric:tabular-nums}
+.tr{margin-top:12px}
 .tr table{width:100%;border-collapse:collapse}
 .tr td{padding:4px 2px;border-bottom:1px solid var(--line);line-height:1.4}
 .tr td.n{font-weight:700}
@@ -127,7 +139,10 @@ const M=[
    sk:["プレデター"],
    tr:[["ときどきバイキルト"],["火のコツ",20],["幻惑ブレイク大",40]],
    lt:[["2〜3回行動"],["プレッシャー"],["全体攻撃",60]],
-   hg:[[["ギガントヒルズ","E"],["枯れころがし","D"]]]},
+   hg:[[["ギガントヒルズ","E"],["枯れころがし","D"]],
+       [["ポイズンリザード","G",11],null,1],
+       [["ポイズンリザード","G",11],null,1],
+       [["ポイズンリザード","G",11],null,1]]},
 ];
 
 const RANKS=["S","A","B","C","D","E","F","G"];
@@ -177,27 +192,27 @@ function bar(){
 
 /* ===== カード ===== */
 const byName=Object.fromEntries(M.map(m=>[m.nm,m]));
-function parent([n,r]){
-  const inner=`${r?rk(r,"sm"):""}<span>${esc(n)}</span>`;
-  return byName[n]?`<button class="p" data-go="${byName[n].no}">${inner}</button>`:`<span class="p">${inner}</span>`;
+function parent(p,lb){
+  if(!p)return `<div class="pr unk"><span class="pl">${lb}</span><span class="rk q sm">?</span><span class="pn">？？？？？？？？</span></div>`;
+  const [n,r,lv]=p,t=byName[n];
+  const nm=t?`<button class="pn" data-go="${t.no}">${esc(n)}</button>`:`<span class="pn">${esc(n)}</span>`;
+  return `<div class="pr"><span class="pl">${lb}</span>${r?rk(r,"sm"):""}${nm}${lv?`<span class="lv">Lv${lv}</span>`:""}</div>`;
 }
+const img=m=>{const f=`images/monster/${String(m.no).padStart(3,"0")}.png`;
+  return `<div class="illust"><img src="${f}" alt="${esc(m.nm)}" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"><span class="ph">イラスト準備中<br>${f}</span></div>`};
 function trRows(list){
   return list.map(([n,lv])=>`<tr><td class="n">${esc(n)}</td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
 }
 function card(m){
   return `<article class="card box" id="m${m.no}">
   <div class="c-t">${rk(m.rk)}<span class="nm">${esc(m.nm)}</span>${sz(m.sz)}<span class="no">No.${m.no}</span></div>
-  <div class="c-m">
-    ${radar(m.gr)}
-    <div class="c-r">
-      <div><span class="sec">スキル</span><ul>${m.sk.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
-      <div class="hg"><span class="sec">配合</span><ul>${(m.hg||[]).map(([a,b])=>`<li>${parent(a)}<span class="nw"><span class="x">×</span>${parent(b)}</span></li>`).join("")||`<li class="x">未登録</li>`}</ul></div>
-    </div>
-  </div>
+  <div class="c-m">${img(m)}${radar(m.gr)}</div>
+  <div class="blk"><span class="sec">スキル</span><div class="sk">${m.sk.map(s=>`<span>${esc(s)}</span>`).join("")}</div></div>
   <div class="tr"><span class="sec">特性</span><table>
     <tr class="g"><td>通常</td><td class="lv">解放Lv</td></tr>${trRows(m.tr)}
     ${m.lt&&m.lt.length?`<tr class="g"><td><span class="gl-t">${sz(m.sz)}サイズ特性</span></td><td></td></tr>${trRows(m.lt)}`:""}
   </table></div>
+  <div class="blk"><span class="sec">配合</span><div class="hg">${(m.hg||[]).map(([a,b,pl])=>`<div class="hp"><div class="pp">${parent(a,"親1")}${parent(b,"親2")}</div>${pl?`<span class="plus">+${pl}</span>`:""}</div>`).join("")||`<p class="empty">未登録</p>`}</div></div>
 </article>`;
 }
 
