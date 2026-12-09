@@ -8,7 +8,7 @@
       pl:1 … プラス値配合のモンスター（検索結果の赤い＋アイコン）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）。zk はゲームのモンスターライブラリの番号で、画面にはこちらを表示
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）と「系統」（系統ボーナスのまとめ・計算）。系統の情報は script 内の KB にまとめています
+  ・タブは「モンスター」（一覧）と「系統」（系統ボーナス・配合・特攻・傾向のまとめ）。系統ごとの傾向は KTR。系統の情報は script 内の KB にまとめています
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -160,6 +160,16 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .calc select,.calc input{font:inherit;font-size:var(--fs-s);font-weight:700;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:9px;padding:4px 6px}
 .calc input{width:5.5em}
 .calc .res td.v{font-weight:700}
+.kp .li{margin:4px 0;padding-left:1.2em}
+.kp .li li{margin:0 0 8px}
+.kp .li .pts{margin-top:4px}
+.kcs{display:grid;gap:8px;margin-top:8px}
+.kc{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kc .kh{margin-bottom:4px}
+.kc dl{margin:0}
+.kc dd+dt{margin-top:4px}
+.kc dt{font-size:var(--fs-s);color:var(--accent);font-weight:700;white-space:nowrap}
+.kc dd{margin:0;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1159,6 +1169,16 @@ const KB={
 const KB_K=[...KEI,"？？？"];
 const ST_L=["HP","MP","攻撃力","守備力","すばやさ","かしこさ"];
 const PV=[["X",100],["S",85],["A",70],["B",50],["C",35],["D",20],["E",10],["F",5],["G",3]];
+/* 系統ごとの大まかな傾向 [スキル・特性, 耐性]（個体差あり） */
+const KTR={
+  "スライム":["回復・補助・サポート系が豊富。メタル系など超高守備・特殊な耐性を持つ個体も特徴的","個体差が大きいが、一部に属性・呪文耐性が極めて高い種族がいる"],
+  "ドラゴン":["ブレス（息）系や物理攻撃・高火力寄りのスキルや特性が多い","炎などの属性に強めな反面、氷結系などが弱点になりやすい"],
+  "自然":["回復・補助・状態異常や、風・水などの属性を扱うものが多い","属性耐性に個性が出やすく、サポート向きの構成が多い"],
+  "魔獣":["素早さを活かした物理・体技や、先手を取る妨害・連撃寄り","行動順を確保しやすく、物理・特技戦に向く"],
+  "物質":["物理耐久・守備系や、地・爆発属性、みがわり適性などのタフな構成が多い","毒や眠りなどの状態異常に比較的強い個体が多い"],
+  "悪魔":["攻撃呪文（闇・爆発など）やデバフ・状態異常を絡めた戦術が得意","闇属性などに強い一方、光属性などが弱点になりやすい"],
+  "ゾンビ":["毒・マヒ・眠り・即死といった状態異常や、闇属性・妨害系の特性が多い","闇や一部状態異常に強い反面、光属性や特攻技に弱い個体が多い"],
+  "？？？":["複数回行動や専用クラスの強力な特性・固有スキルを持つ個体が多い","高ランク中心のため、全体的に基礎耐性が高水準な個体が多い"]};
 const ktq=k=>k==="？？？"?`<span class="kt kq" title="？？？系">？</span>`:kt(k);
 const kn=k=>`<span class="kn">${ktq(k)}${esc(k)}</span>`;
 const pct=x=>(Math.round(x*100)/100).toString()+"%";
@@ -1186,6 +1206,9 @@ function keiPage(){
   // 図鑑に登録したモンスターの★の平均（系統ごと）
   const av=KEI.map(k=>{const L=M.filter(m=>m.kt===k);return{k,n:L.length,a:[0,1,2,3,4,5].map(i=>L.length?sum(L.map(m=>m.gr[i]))/L.length:0)}}).filter(x=>x.n);
   const t4=av.map(({k,n,a})=>{const s=[...a].sort((x,y)=>y-x);return `<tr><td class="r">${kn(k)}<span class="note"> ${n}体</span></td>${a.map(v=>`<td class="${v>=s[1]?"top":v<=s[5]?"bot":""}">${v.toFixed(1)}</td>`).join("")}</tr>`}).join("");
+  const t5=KB_K.map(k=>`<div class="kc"><div class="kh">${kn(k)}系</div><dl><dt>スキル・特性</dt><dd>${esc(KTR[k][0])}</dd><dt>耐性</dt><dd>${esc(KTR[k][1])}</dd></dl></div>`).join("");
+  const rs=RANKS.filter(r=>M.some(m=>m.rk===r));
+  const t6=KEI.map(k=>{const L=M.filter(m=>m.kt===k);if(!L.length)return"";return `<tr><td class="r">${kn(k)}</td>${rs.map(r=>{const n=L.filter(m=>m.rk===r).length;return n?`<td>${n}</td>`:`<td class="no-">－</td>`}).join("")}<td><b>${L.length}</b></td></tr>`}).join("");
   const opt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
   return `
 <div class="box"><h2>系統ボーナスとは</h2>
@@ -1215,6 +1238,33 @@ function keiPage(){
 <span class="lb">プラス値</span><span class="sl"><input type="number" inputmode="numeric" min="0" max="100" data-f="fv" value="${esc(st.fv)}" aria-label="子のプラス値"></span>
 </div>
 <div id="calc-res">${calcRes()}</div></div>
+
+<div class="box"><h2>配合とランクの傾向</h2>
+<ul class="li">
+<li><b>基本7系統は「系統配合」でBランクまで作れる</b><br><span class="note">スライム・ドラゴン・自然・魔獣・物質・悪魔・ゾンビは、特定の組み合わせを知らなくても、違う系統同士を掛け合わせる系統配合でG〜Bランクまで生み出せます。</span></li>
+<li><b>違う系統同士ならプラス値でランクアップ</b><br><span class="note">配合後のプラス値が一定以上になると、親より上のランクの候補が出ます。同じ系統同士の配合ではランクアップ候補は出ません。</span>
+<div class="pts">${[["F",2],["E",6],["D",11],["C",21],["B",36]].map(([r,v])=>`<span>${rk(r,"sm")} ＋${v}</span>`).join("")}</div></li>
+<li><b>A〜Xランクと？？？系は特殊配合が中心</b><br><span class="note">A・S・Xランクは系統配合では生まれず、特殊配合や4体配合が必要です。？？？系はA〜Xランクに集中しています。</span></li>
+<li><b>系統ボーナスは高ランクほど効く</b><br><span class="note">プラス値の上限が高いほど補正幅が大きくなります（Gは最大0.6%、Xは最大20%）。</span></li>
+</ul></div>
+
+<div class="box"><h2>系統特攻に注意</h2>
+<p>「ドラゴン斬り」「ゾンビ斬り」のように、特定の系統へ大ダメージを与える斬撃が基本7系統それぞれにあります。光呪文「グランドクロス」もゾンビ系に特攻です。</p>
+<p class="note">パーティを同じ系統で固めすぎると、相手の系統特攻でまとめて大ダメージを受けやすくなります。</p></div>
+
+<div class="box"><h2>系統ごとのスキル・特性・耐性</h2>
+<p class="note">個体差が大きいので一概には言えませんが、全体としての大まかな傾向です。高ランクの？？？系は、複数の最上位特技やステータス強化・自動回復などを1つにまとめた強力な固有スキルを持つことが多いです。</p>
+<div class="kcs">${t5}</div></div>
+
+<div class="box"><h2>編成と配合のコツ</h2>
+<ul class="li">
+<li>系統を散らして、弱点や系統特攻が全員に通るのを防ぐ</li>
+<li>配合では違う系統を組み合わせて、ランクアップと系統ボーナスを狙う</li>
+</ul></div>
+
+<div class="box"><h2>参考：図鑑のモンスターのランク分布</h2>
+<p class="note">この図鑑に登録した種族の、系統ごとのランク別の数です。</p>
+<table><thead><tr><th class="r">系統</th>${rs.map(r=>`<th>${rk(r,"sm")}</th>`).join("")}<th>計</th></tr></thead><tbody>${t6}</tbody></table></div>
 
 <div class="box"><h2>参考：図鑑のモンスターの成長度（★の平均）</h2>
 <p class="note">この図鑑に登録した種族の成長度★を系統ごとに平均したもの。赤は高い2つ、青はいちばん低い能力。系統ボーナスとは別の、種族ごとの伸びやすさの傾向です。</p>
