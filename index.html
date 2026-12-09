@@ -8,6 +8,7 @@
       pl:1 … プラス値配合のモンスター（検索結果の赤い＋アイコン）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）。zk はゲームのモンスターライブラリの番号で、画面にはこちらを表示
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
+  ・タブは「モンスター」（一覧）と「系統」（系統ボーナスのまとめ・計算）。系統の情報は script 内の KB にまとめています
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -125,6 +126,40 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .radar .area{fill:var(--radar);fill-opacity:.35;stroke:var(--radar);stroke-width:2.5;stroke-linejoin:round}
 .radar .tv{fill:var(--ink);font-family:var(--f);font-weight:700;stroke:var(--tint);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
 .radar .tl{fill:var(--mute);font-family:var(--f);font-weight:700}
+
+/* タブ */
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 0}
+.tabs button{border:0;background:none;padding:8px 16px 6px;font-weight:700;font-size:var(--fs-m);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* 系統タブ */
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:12px;padding-top:12px}
+.kp .box{padding:12px 14px}
+.kp h2{margin:0 0 6px;font-size:var(--fs-l);line-height:1.3}
+.kp p{margin:6px 0}
+.kp .note{font-size:var(--fs-s);color:var(--mute)}
+.kp table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.kp th,.kp td{padding:5px 3px;border-bottom:1px solid var(--line);text-align:center;line-height:1.3}
+.kp thead th{font-size:var(--fs-s);color:var(--mute)}
+.kp th.r,.kp td.r{text-align:left;white-space:nowrap}
+.kp .kn{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.kp .ok{color:var(--hi);font-weight:700}
+.kp .no-{color:var(--grid)}
+.kp td.top{color:var(--hi);font-weight:700}
+.kp td.bot{color:var(--lo)}
+.kp .ks{display:flex;flex-wrap:wrap;gap:4px 14px}
+.kt.kq{background:hsl(0 0% 40%);font-weight:700;font-size:.8em}
+.rk.X{background:linear-gradient(135deg,hsl(0 75% 55%),hsl(50 90% 48%),hsl(140 60% 42%),hsl(210 75% 52%),hsl(280 60% 55%))}
+.pts{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0}
+.pts b{color:var(--accent)}
+.formula{background:var(--tint);border-radius:10px;padding:8px 10px;font-weight:700;text-align:center;margin:8px 0}
+/* 計算 */
+.calc .fam{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:6px 0 10px}
+.calc .fam .lb{font-size:var(--fs-s);color:var(--mute);font-weight:700}
+.calc .fam .sl{display:flex;flex-wrap:wrap;gap:6px}
+.calc select,.calc input{font:inherit;font-size:var(--fs-s);font-weight:700;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:9px;padding:4px 6px}
+.calc input{width:5.5em}
+.calc .res td.v{font-weight:700}
 </style>
 </head>
 <body>
@@ -133,8 +168,15 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
   <h1>DQM4 モンスター図鑑</h1>
   <dl class="tally"><div><dt>登録</dt><dd id="cnt">0</dd></div></dl>
 </header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="mon" aria-selected="true">モンスター</button>
+  <button role="tab" data-tab="kei" aria-selected="false">系統</button>
+</nav>
+<section id="p-mon">
 <div class="bar" id="bar"></div>
 <main id="list" class="grid"></main>
+</section>
+<section id="p-kei" class="kp" hidden></section>
 </div>
 <script>
 /* ===== データ：1体＝1件。gr は ★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ] ===== */
@@ -1038,7 +1080,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all"};
+let st={tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -1107,11 +1149,99 @@ function render(){
   document.getElementById("list").innerHTML=L.map(card).join("")||`<p class="empty">あてはまるモンスターがいません</p>`;
 }
 
+/* ===== 系統タブ：系統ボーナス（配合した両親・祖父母の系統で、子の能力の上限が上がる） =====
+   KB … 系統ごとに上がる能力（1＝上がる）の並びは [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ]
+   ポイント：両親1体＝2、祖父母1体＝1、祖父母4体がすべて違う系統なら全能力に＋2（最大10）
+   上限 ＝ 基礎値 ×（1 ＋ ポイント × プラス値 ÷ 5000） */
+const KB={
+  "スライム":[1,0,0,0,1,1],"ドラゴン":[1,1,1,0,0,0],"自然":[0,0,0,1,1,1],"魔獣":[0,1,0,1,1,0],
+  "物質":[0,0,1,1,0,1],"悪魔":[0,1,1,1,0,0],"ゾンビ":[1,1,0,0,1,0],"？？？":[1,0,1,0,0,1]};
+const KB_K=[...KEI,"？？？"];
+const ST_L=["HP","MP","攻撃力","守備力","すばやさ","かしこさ"];
+const PV=[["X",100],["S",85],["A",70],["B",50],["C",35],["D",20],["E",10],["F",5],["G",3]];
+const ktq=k=>k==="？？？"?`<span class="kt kq" title="？？？系">？</span>`:kt(k);
+const kn=k=>`<span class="kn">${ktq(k)}${esc(k)}</span>`;
+const pct=x=>(Math.round(x*100)/100).toString()+"%";
+
+function keiPts(){
+  const p=st.fp,g=st.fg;
+  const all4=g.every(x=>x)&&new Set(g).size===4;
+  return ST_L.map((_,i)=>{
+    let n=0;p.forEach(k=>{if(k&&KB[k][i])n+=2});g.forEach(k=>{if(k&&KB[k][i])n+=1});
+    return n+(all4?2:0);
+  });
+}
+function calcRes(){
+  const v=Math.max(0,Math.min(100,parseInt(st.fv)||0));
+  const pts=keiPts();const all4=st.fg.every(x=>x)&&new Set(st.fg).size===4;
+  return `<table class="res"><thead><tr><th class="r">能力</th><th>ポイント</th><th>上限アップ</th></tr></thead><tbody>${
+    ST_L.map((l,i)=>`<tr><td class="r">${l}</td><td class="v">${pts[i]}<span class="note"> / 10</span></td><td class="v${pts[i]>=8?" top":""}">＋${pct(pts[i]*v/50)}</td></tr>`).join("")
+  }</tbody></table><p class="note">${all4?"祖父母4体がすべて違う系統なので、全能力に＋2ポイント入っています。":"祖父母4体をすべて違う系統にすると、全能力に＋2ポイント入ります。"}</p>`;
+}
+function keiPage(){
+  const hd=`<tr><th class="r">系統</th>${GR_L.map(l=>`<th>${l}</th>`).join("")}</tr>`;
+  const t1=KB_K.map(k=>`<tr><td class="r">${kn(k)}</td>${KB[k].map(v=>v?`<td class="ok">◯</td>`:`<td class="no-">－</td>`).join("")}</tr>`).join("");
+  const t2=ST_L.map((l,i)=>`<tr><td class="r"><b>${l}</b></td><td class="r"><div class="ks">${KB_K.filter(k=>KB[k][i]).map(kn).join("")}</div></td></tr>`).join("");
+  const t3=PV.map(([r,v])=>`<tr><td class="r">${rk(r,"sm")}</td><td>＋${v}</td><td>${pct(v/50)}</td><td><b>${pct(v/5)}</b></td></tr>`).join("");
+  // 図鑑に登録したモンスターの★の平均（系統ごと）
+  const av=KEI.map(k=>{const L=M.filter(m=>m.kt===k);return{k,n:L.length,a:[0,1,2,3,4,5].map(i=>L.length?sum(L.map(m=>m.gr[i]))/L.length:0)}}).filter(x=>x.n);
+  const t4=av.map(({k,n,a})=>{const s=[...a].sort((x,y)=>y-x);return `<tr><td class="r">${kn(k)}<span class="note"> ${n}体</span></td>${a.map(v=>`<td class="${v>=s[1]?"top":v<=s[5]?"bot":""}">${v.toFixed(1)}</td>`).join("")}</tr>`}).join("");
+  const opt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
+  return `
+<div class="box"><h2>系統ボーナスとは</h2>
+<p>配合に使った<b>両親</b>と<b>祖父母</b>の系統によって、生まれたモンスターの能力の<b>上限</b>が上がります。上がる能力は系統ごとに3つずつ決まっています。</p>
+<p class="note">上がるのは上限なので、差が出るのはレベル上げやタネ・きのみで上限まで伸ばしたとき。上がる量は子のプラス値に比例します。</p></div>
+
+<div class="box"><h2>系統ごとに上がる能力</h2>
+<table><thead>${hd}</thead><tbody>${t1}</tbody></table></div>
+
+<div class="box"><h2>能力ごとの系統</h2>
+<p class="note">伸ばしたい能力が上がる系統を、両親と祖父母に使います。どの能力も4系統ずつ。</p>
+<table><tbody>${t2}</tbody></table></div>
+
+<div class="box"><h2>ポイントの数え方</h2>
+<div class="pts"><span>両親 1体 <b>2ポイント</b></span><span>祖父母 1体 <b>1ポイント</b></span><span>祖父母4体が全部違う系統 <b>全能力に＋2</b></span></div>
+<p class="note">伸ばしたい能力が上がる系統の祖先ごとに数えます。両親2体（4）＋祖父母4体（4）＋全部違う（2）で最大10ポイント。同じ系統なら両親に入れるほうが2倍効きます。</p>
+<div class="formula">上限 ＝ 基礎値 ×（1 ＋ ポイント × プラス値 ÷ 5000）</div>
+<p class="note">1ポイントあたり「プラス値 × 0.02%」。プラス値が低いうちは効果が小さいので、本格的に狙うのはプラス値を上げてから。</p></div>
+
+<div class="box"><h2>ランクごとの上限アップ</h2>
+<table><thead><tr><th class="r">ランク</th><th>プラス値の上限</th><th>1ポイント</th><th>最大（10）</th></tr></thead><tbody>${t3}</tbody></table></div>
+
+<div class="box calc"><h2>系統ボーナスを計算</h2>
+<div class="fam">
+<span class="lb">両親</span><span class="sl">${[0,1].map(i=>`<select data-f="fp" data-i="${i}" aria-label="親${i+1}の系統">${opt(st.fp[i])}</select>`).join("")}</span>
+<span class="lb">祖父母</span><span class="sl">${[0,1,2,3].map(i=>`<select data-f="fg" data-i="${i}" aria-label="祖父母${i+1}の系統">${opt(st.fg[i])}</select>`).join("")}</span>
+<span class="lb">プラス値</span><span class="sl"><input type="number" inputmode="numeric" min="0" max="100" data-f="fv" value="${esc(st.fv)}" aria-label="子のプラス値"></span>
+</div>
+<div id="calc-res">${calcRes()}</div></div>
+
+<div class="box"><h2>参考：図鑑のモンスターの成長度（★の平均）</h2>
+<p class="note">この図鑑に登録した種族の成長度★を系統ごとに平均したもの。赤は高い2つ、青はいちばん低い能力。系統ボーナスとは別の、種族ごとの伸びやすさの傾向です。</p>
+<table><thead>${hd}</thead><tbody>${t4}</tbody></table></div>`;
+}
+
+function show(){
+  document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
+  document.getElementById("p-mon").hidden=st.tab!=="mon";
+  const k=document.getElementById("p-kei");k.hidden=st.tab!=="kei";
+  if(st.tab==="kei")k.innerHTML=keiPage();
+}
+
 document.addEventListener("click",e=>{
+  const tb=e.target.closest("[data-tab]");if(tb){st.tab=tb.dataset.tab;save();show();return}
   const t=e.target.closest("[data-k]");if(!t)return;
   st[t.dataset.k]=t.dataset.v;save();render();
 });
-render();
+document.addEventListener("input",e=>{
+  const f=e.target.dataset.f;if(!f)return;
+  if(f==="fv")st.fv=e.target.value;else st[f][+e.target.dataset.i]=e.target.value;
+  save();document.getElementById("calc-res").innerHTML=calcRes();
+});
+if(!Array.isArray(st.fp)||st.fp.length!==2)st.fp=["",""];
+if(!Array.isArray(st.fg)||st.fg.length!==4)st.fg=["","","",""];
+render();show();
+
 </script>
 </body>
 </html>
