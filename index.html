@@ -8,7 +8,7 @@
       pl:1 … プラス値配合のモンスター（検索結果の赤い＋アイコン）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）。zk はゲームのモンスターライブラリの番号で、画面にはこちらを表示
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）と「系統」（系統ボーナス・配合・特攻・傾向のまとめ）。系統ごとの傾向は KTR。系統の情報は script 内の KB にまとめています
+  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -167,6 +167,21 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .kc{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .kc .kh{margin-bottom:4px}
 .kc dl{margin:0}
+/* 特性タブ */
+.tp{grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
+.tp .tq{grid-column:1/-1}
+.tp .tq input{width:100%;font:inherit;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.tk{padding:8px 0;border-bottom:1px solid var(--line);scroll-margin-top:80px;border-radius:6px;transition:background .4s}
+.tk:last-child{border-bottom:0}
+.tk .tn{font-weight:700;color:var(--accent)}
+.tk p{margin:2px 0 4px}
+.tk summary{font-size:var(--fs-s);color:var(--mute);font-weight:700;cursor:pointer}
+.tk .hs{display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0 2px}
+.tk .hs a{display:inline-flex;align-items:center;gap:5px;color:var(--ink);text-decoration:none;font-size:var(--fs-s);font-weight:700}
+.tk .hs .kt{font-size:.9em}
+.hl{background:var(--soft)!important}
+a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-offset:3px}
+.card{scroll-margin-top:10px;transition:background .4s}
 .kc dd+dt{margin-top:4px}
 .kc dt{font-size:var(--fs-s);color:var(--accent);font-weight:700;white-space:nowrap}
 .kc dd{margin:0;line-height:1.5}
@@ -181,12 +196,14 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="mon" aria-selected="true">モンスター</button>
   <button role="tab" data-tab="kei" aria-selected="false">系統</button>
+  <button role="tab" data-tab="tr" aria-selected="false">特性</button>
 </nav>
 <section id="p-mon">
 <div class="bar" id="bar"></div>
 <main id="list" class="grid"></main>
 </section>
 <section id="p-kei" class="kp" hidden></section>
+<section id="p-tr" class="kp tp" hidden></section>
 </div>
 <script>
 /* ===== データ：1体＝1件。gr は ★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ] ===== */
@@ -1090,7 +1107,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
+let st={tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -1133,7 +1150,7 @@ function bar(){
 const img=m=>{const f=`images/monster/${String(m.no).padStart(3,"0")}.png`;
   return `<div class="illust"><img src="${f}" alt="${esc(m.nm)}" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"><span class="ph">イラスト準備中<br>${f}</span></div>`};
 function trRows(list){
-  return list.map(([n,lv])=>`<tr><td class="n">${esc(n)}</td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
+  return list.map(([n,lv])=>`<tr><td class="n"><a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a></td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
 }
 function card(m){
   return `<article class="card box" id="m${m.no}">
@@ -1271,20 +1288,179 @@ function keiPage(){
 <table><thead>${hd}</thead><tbody>${t4}</tbody></table></div>`;
 }
 
+/* ===== 特性タブ：TK … 特性の効果（ネットの攻略情報をもとに要約。ゲーム内の文そのままではありません）
+   TKG … 分類の並び。特性を足す時は TK に ["分類", "効果"] を1件足す ===== */
+const TKG=["行動回数","戦闘開始・戦闘中に自動で使う","回復・サポート","属性・回復のコツ","属性ブレイク","状態異常ブレイク","通常攻撃の追加効果","連続攻撃・全体攻撃","キラー","攻撃を受けた時（ボディ）","会心・魔力暴走・回避","HPやラウンドで変わる","倒れた時・復活"];
+const TK={
+"1〜2回行動":["行動回数","ときどき2回続けて行動する。命令の有無で回数は変わらない。能力の上限がほんの少し下がる"],
+"2回行動":["行動回数","毎ターン2回続けて行動する。能力の上限が少し下がる"],
+"1〜3回行動":["行動回数","ときどき2〜3回続けて行動する。能力の上限が少し下がる"],
+"2〜3回行動":["行動回数","毎ターン2〜3回続けて行動する。能力の上限が下がる"],
+"いきなりバイキルト":["戦闘開始・戦闘中に自動で使う","戦闘の最初に、たまに自分へバイキルト（攻撃力アップ）"],
+"いきなりスカラ":["戦闘開始・戦闘中に自動で使う","戦闘の最初に、たまに自分へスカラ（守備力アップ）"],
+"いきなりピオラ":["戦闘開始・戦闘中に自動で使う","戦闘の最初に、たまに自分へピオラ（すばやさアップ）"],
+"いきなりインテ":["戦闘開始・戦闘中に自動で使う","戦闘の最初に、たまに自分へインテ（かしこさアップ）"],
+"いきなりマホカンタ":["戦闘開始・戦闘中に自動で使う","戦闘の最初に、たまに自分へマホカンタ（呪文をはね返す）"],
+"ときどきバイキルト":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分へバイキルト（攻撃力アップ）"],
+"ときどきスカラ":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分へスカラ（守備力アップ）"],
+"ときどきピオラ":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分へピオラ（すばやさアップ）"],
+"ときどきインテ":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分へインテ（かしこさアップ）"],
+"ときどきまもりの霧":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分へまもりの霧"],
+"ちからため":["戦闘開始・戦闘中に自動で使う","戦闘中、ときどき力をためる"],
+"いてつくはどう":["戦闘開始・戦闘中に自動で使う","戦闘中、たまにいてつくはどう（敵の良い効果をほぼ消す）を使う"],
+"ひかりのはどう":["戦闘開始・戦闘中に自動で使う","戦闘中、たまにひかりのはどうを使う"],
+"やみのはどう":["戦闘開始・戦闘中に自動で使う","戦闘中、たまにやみのはどうを使う"],
+"フットワーク":["戦闘開始・戦闘中に自動で使う","戦闘中、たまに自分のすばやさと回避率が上がる"],
+"星のおくりもの":["戦闘開始・戦闘中に自動で使う","たまに攻撃力・守備力・すばやさ・かしこさのどれかが大きく上がる"],
+"癒やしの力":["回復・サポート","戦闘中、たまに仲間全員のHPを回復（30〜）。かしこさが高いほど多く回復"],
+"癒やしの大力":["回復・サポート","戦闘中、たまに仲間全員のHPを大きく回復（80〜）。かしこさが高いほど多く回復"],
+"魔力の風":["回復・サポート","戦闘中、たまに仲間全員のMPを少し回復。レベルが高いほど多く回復"],
+"魔力の強風":["回復・サポート","戦闘中、たまに仲間全員のMPを回復（魔力の風より多い）。レベルが高いほど多く回復"],
+"ツッコミ":["回復・サポート","たまに仲間の眠り・混乱を治す"],
+"セラピー":["回復・サポート","たまに仲間の毒・猛毒・マヒ・休みを治す"],
+"医術士":["回復・サポート","たまに仲間の眠り・混乱・毒・猛毒・マヒ・休みを治す"],
+"おもてなし":["回復・サポート","戦闘中、たまに仲間のだれかに何か良い効果をかける"],
+"おだてじょうず":["回復・サポート","仲間の能力を上げた時、効果が5ターン長持ち。さらに呪文反射・ブレス反射・全行動無効・回避アップのどれかが付く"],
+"いやがらせ":["回復・サポート","敵の能力を下げた時、効果が5ターン長持ち。さらに呪文封じ・息封じ・会心封じ・幻惑のどれかが付く"],
+"火のコツ":["属性・回復のコツ","火属性の攻撃の威力が上がり（約1.15倍）、消費MPが減る"],
+"水のコツ":["属性・回復のコツ","水属性の攻撃の威力が上がり、消費MPが減る"],
+"風のコツ":["属性・回復のコツ","風属性の攻撃の威力が上がり、消費MPが減る"],
+"地のコツ":["属性・回復のコツ","地属性の攻撃の威力が上がり、消費MPが減る"],
+"爆発のコツ":["属性・回復のコツ","爆発属性の攻撃の威力が上がり、消費MPが減る"],
+"氷結のコツ":["属性・回復のコツ","氷結属性の攻撃の威力が上がり、消費MPが減る"],
+"電撃のコツ":["属性・回復のコツ","電撃属性の攻撃の威力が上がり、消費MPが減る"],
+"光のコツ":["属性・回復のコツ","光属性の攻撃の威力が上がり、消費MPが減る"],
+"闇のコツ":["属性・回復のコツ","闇属性の攻撃の威力が上がり、消費MPが減る"],
+"回復のコツ":["属性・回復のコツ","回復の特技がよく効き、消費MPが減る"],
+"火ブレイク大":["属性ブレイク","火属性で攻撃する時、敵の火耐性を下げて大ダメージ"],
+"水ブレイク大":["属性ブレイク","水属性で攻撃する時、敵の水耐性を下げて大ダメージ"],
+"風ブレイク大":["属性ブレイク","風属性で攻撃する時、敵の風耐性を下げて大ダメージ"],
+"地ブレイク大":["属性ブレイク","地属性で攻撃する時、敵の地耐性を下げて大ダメージ"],
+"爆発ブレイク大":["属性ブレイク","爆発属性で攻撃する時、敵の爆発耐性を下げて大ダメージ"],
+"氷結ブレイク大":["属性ブレイク","氷結属性で攻撃する時、敵の氷結耐性を下げて大ダメージ"],
+"電撃ブレイク大":["属性ブレイク","電撃属性で攻撃する時、敵の電撃耐性を下げて大ダメージ"],
+"光ブレイク大":["属性ブレイク","光属性で攻撃する時、敵の光耐性を下げて大ダメージ"],
+"闇ブレイク大":["属性ブレイク","闇属性で攻撃する時、敵の闇耐性を下げて大ダメージ"],
+"弱体化ブレイク大":["状態異常ブレイク","能力を下げる攻撃がかなり効きやすくなる"],
+"幻惑ブレイク大":["状態異常ブレイク","幻惑の攻撃がかなり効きやすくなる"],
+"封じブレイク大":["状態異常ブレイク","封じの攻撃がかなり効きやすくなる"],
+"MP吸収ブレイク大":["状態異常ブレイク","MPを吸い取る攻撃がかなり効きやすくなる"],
+"こんらんブレイク大":["状態異常ブレイク","混乱の攻撃がかなり効きやすくなる"],
+"ねむりブレイク大":["状態異常ブレイク","眠りの攻撃がかなり効きやすくなる"],
+"マヒブレイク大":["状態異常ブレイク","マヒの攻撃がかなり効きやすくなる"],
+"休みブレイク大":["状態異常ブレイク","休み（1ターン行動不能）の攻撃がかなり効きやすくなる"],
+"どくブレイク大":["状態異常ブレイク","毒・猛毒の攻撃がかなり効きやすくなる"],
+"即死ブレイク大":["状態異常ブレイク","即死の攻撃がかなり効きやすくなる"],
+"全ガードブレイク":["状態異常ブレイク","状態異常の攻撃が全部そこそこ効きやすくなる"],
+"どく攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手を毒にする"],
+"ショック攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手を1ターン動けなくする"],
+"ねむり攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手を眠らせる"],
+"こんらん攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手を混乱させる"],
+"マヒ攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手をマヒさせる"],
+"ザキ攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手を即死させる"],
+"マホトラ攻撃":["通常攻撃の追加効果","通常攻撃で、たまに相手のMPを吸い取る"],
+"ミラクル攻撃":["通常攻撃の追加効果","通常攻撃で与えたダメージの半分、自分のHPが回復する"],
+"れんぞく×2":["連続攻撃・全体攻撃","直接攻撃が2回当たる。1回ごとのダメージは減る"],
+"れんぞく×3":["連続攻撃・全体攻撃","直接攻撃が3回当たる。1回ごとのダメージは減る"],
+"れんぞく×4":["連続攻撃・全体攻撃","直接攻撃が4回当たる。1回ごとのダメージは減る"],
+"れんぞく×6":["連続攻撃・全体攻撃","直接攻撃が6回当たる。1回ごとのダメージは減る"],
+"全体攻撃":["連続攻撃・全体攻撃","攻撃力で戦う敵1体向けの攻撃が、敵全体に当たるようになる"],
+"アンチみかわし":["連続攻撃・全体攻撃","敵の身かわしを無効にする"],
+"スモールキラー":["キラー","Sサイズの敵へのダメージが増える"],
+"ラージキラー":["キラー","Lサイズの敵へのダメージが増える"],
+"メタルキラー":["キラー","メタルボディの敵にもダメージが減らない"],
+"メタルハンター":["キラー","レベルが高いほどダメージが増える。メタルボディの敵にも効く"],
+"超スライムキラー":["キラー","スライム系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"超ドラゴンキラー":["キラー","ドラゴン系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"超自然キラー":["キラー","自然系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"超魔獣キラー":["キラー","魔獣系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"超物質キラー":["キラー","物質系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"超ゾンビキラー":["キラー","ゾンビ系の敵へのダメージ3倍。その敵の耐性をすべて下げる"],
+"やいばのボディ":["攻撃を受けた時（ボディ）","直接攻撃で受けたダメージの1/4を相手にはね返す"],
+"ギャンブルボディ":["攻撃を受けた時（ボディ）","敵の直接攻撃をたまに無効にする"],
+"どくどくボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまに毒にする"],
+"ヘロヘロボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまに1ターン動けなくする"],
+"スヤスヤボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまに眠らせる"],
+"ビリビリボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまにマヒさせる"],
+"ぐるぐるボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまに混乱させる"],
+"マホキテボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵から、たまにMPを吸い取る"],
+"デスボディ":["攻撃を受けた時（ボディ）","直接攻撃してきた敵を、たまにHP1にする"],
+"たいでんたいしつ":["攻撃を受けた時（ボディ）","自分がマヒしている間、直接攻撃してきた敵をたまにマヒさせる"],
+"しっぺがえし":["攻撃を受けた時（ボディ）","状態異常にされた時、相手も同じ状態異常にする"],
+"会心完全ガード":["攻撃を受けた時（ボディ）","会心のいちげきと魔力の暴走のダメージを全部防ぐ"],
+"会心率アップ大":["会心・魔力暴走・回避","会心のいちげきがけっこう出やすくなる"],
+"会心率アップ超":["会心・魔力暴走・回避","会心のいちげきがかなり出やすくなる"],
+"魔力暴走率アップ大":["会心・魔力暴走・回避","魔力の暴走が起きやすくなる"],
+"魔力暴走率アップ超":["会心・魔力暴走・回避","魔力の暴走がかなり起きやすくなる"],
+"みかわしアップ大":["会心・魔力暴走・回避","敵の攻撃をかなりかわしやすくなる"],
+"みかわしアップ超":["会心・魔力暴走・回避","敵の攻撃をさらにかわしやすくなる"],
+"やまびこ":["会心・魔力暴走・回避","たまに呪文が2回出る。消費MPは少し増える"],
+"ファイターズハイ":["会心・魔力暴走・回避","会心のいちげきが出ると攻撃力が大きく上がる"],
+"マジシャンズハイ":["会心・魔力暴走・回避","魔力が暴走するとかしこさが大きく上がる"],
+"徒手空拳":["会心・魔力暴走・回避","アクセサリーを着けていない時、会心と魔力の暴走が少し出やすくなる"],
+"きょうせんし":["会心・魔力暴走・回避","混乱中も必ず敵を攻撃し、当たると会心のいちげきになる"],
+"ピンチで会心":["HPやラウンドで変わる","HPが半分以下で会心が出やすく、1/4以下ならさらに出やすい"],
+"ピンチで魔力暴走":["HPやラウンドで変わる","HPが半分以下で魔力の暴走が起きやすく、1/4以下ならさらに起きやすい"],
+"とうそうほんのう":["HPやラウンドで変わる","HPが半分以下の時、与えるダメージが増える"],
+"ぼうえいほんのう":["HPやラウンドで変わる","HPが半分以下の時、受けるダメージが減る"],
+"かいひほんのう":["HPやラウンドで変わる","HPが半分以下の時、たまにすばやさが大きく上がりかわしやすくなる（1戦闘1回）"],
+"背水の陣":["HPやラウンドで変わる","残りHPが少ないほど与えるダメージが増える"],
+"おいうち":["HPやラウンドで変わる","敵が毒・猛毒・休み・眠り・混乱・マヒの時、与えるダメージが増える"],
+"ロケットスタート":["HPやラウンドで変わる","3ラウンド目まで与えるダメージが増え（1.2倍）、4ラウンド目からは減る（0.9倍）"],
+"秘めたるチカラ":["HPやラウンドで変わる","3ラウンド目から攻撃・守備・すばやさ・かしこさが上がり、6ラウンド目からさらに上がる"],
+"ねがえり":["HPやラウンドで変わる","眠っている間、敵全体を攻撃する"],
+"プレッシャー":["HPやラウンドで変わる","戦闘中、まれに敵を1ターン動けなくする"],
+"ラブリー":["HPやラウンドで変わる","戦闘中、まれに敵を1ターン動けなくする"],
+"くじけぬ心":["倒れた時・復活","倒されるダメージを受けても、まれにHP1で耐える"],
+"ラストスタンド":["倒れた時・復活","倒されるダメージを受けても、1回だけHP1で耐える"],
+"てんしのきまぐれ":["倒れた時・復活","倒れても、たまに生き返る"],
+"ふっかつの祈り":["倒れた時・復活","倒れた仲間を生き返らせる（1戦闘で1体まで）"],
+"最後の息吹":["倒れた時・復活","倒れた時、仲間の攻撃・守備・すばやさ・かしこさを大きく上げる"],
+"最後のあがき":["倒れた時・復活","倒れた時、敵全体にダメージ。HP0を超えて受けたダメージが大きいほど強い"],
+"わるあがき":["倒れた時・復活","倒れた時、倒した相手にダメージ。HP0を超えて受けたダメージが大きいほど強い"],
+"根に持つタイプ":["倒れた時・復活","自分を倒した敵を次のターン動けなくし、能力も大きく下げる（1戦闘1回）"]};
+function trHolders(){
+  const h={};
+  M.forEach(m=>{m.tr.forEach(([n,lv])=>(h[n]=h[n]||[]).push({m,l:0,lv}));m.lt.forEach(([n,lv])=>(h[n]=h[n]||[]).push({m,l:1,lv}))});
+  return h;
+}
+const tid=n=>"t-"+encodeURIComponent(n).replace(/%/g,"");
+function trPage(){
+  const H=trHolders();const names=Object.keys(H);
+  const q=(st.tq||"").trim();
+  const miss=names.filter(n=>!TK[n]);
+  const grp=[...TKG,"その他"].map(g=>{
+    const L=names.filter(n=>(TK[n]?TK[n][0]:"その他")===g&&(!q||n.includes(q)||(TK[n]&&TK[n][1].includes(q)))).sort((a,b)=>Object.keys(TK).indexOf(a)-Object.keys(TK).indexOf(b));
+    if(!L.length)return"";
+    return `<div class="box"><h2>${g}<span class="note"> ${L.length}</span></h2>${L.map(n=>{
+      const hs=H[n].sort((a,b)=>(a.m.zk||9999)-(b.m.zk||9999)||a.m.no-b.m.no);
+      return `<div class="tk" id="${tid(n)}"><div class="tn">${esc(n)}</div><p>${TK[n]?esc(TK[n][1]):'<span class="note">効果はまだ未登録</span>'}</p>
+<details><summary>持っているモンスター ${hs.length}体</summary><div class="hs">${hs.map(({m,l,lv})=>`<a href="#m${m.no}" data-go="${m.no}">${kt(m.kt)}${esc(m.nm)}<span class="note">${l?"L":""}${lv?" Lv"+lv:""}</span></a>`).join("")}</div></details></div>`}).join("")}</div>`;
+  }).join("");
+  return `<div class="box tq"><input type="search" data-f="tq" placeholder="特性名・効果で検索" value="${esc(q)}" aria-label="特性を検索"><p class="note">図鑑のモンスターが持つ特性 ${names.length}種類。効果はネットの攻略情報をもとに短くまとめたもので、ゲーム内の文そのままではありません。「L」はLサイズで増える特性、「Lv」は解放レベル。</p></div>`+(grp||`<p class="empty">あてはまる特性がありません</p>`);
+}
+
 function show(){
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
   document.getElementById("p-mon").hidden=st.tab!=="mon";
   const k=document.getElementById("p-kei");k.hidden=st.tab!=="kei";
   if(st.tab==="kei")k.innerHTML=keiPage();
+  const t=document.getElementById("p-tr");t.hidden=st.tab!=="tr";
+  if(st.tab==="tr"&&!t.querySelector(".tq"))t.innerHTML=trPage();
 }
 
 document.addEventListener("click",e=>{
-  const tb=e.target.closest("[data-tab]");if(tb){st.tab=tb.dataset.tab;save();show();return}
+  const tb=e.target.closest("[data-tab]");if(tb){st.tab=tb.dataset.tab;save();show();scrollTo(0,0);return}
+  const tl=e.target.closest("[data-tr]");if(tl){e.preventDefault();st.tab="tr";st.tq="";save();document.getElementById("p-tr").innerHTML="";show();
+    const el=document.getElementById(tid(tl.dataset.tr));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+  const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.sp=st.pl="all";save();render();show();
+    const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
   const t=e.target.closest("[data-k]");if(!t)return;
   st[t.dataset.k]=t.dataset.v;save();render();
 });
 document.addEventListener("input",e=>{
   const f=e.target.dataset.f;if(!f)return;
+  if(f==="tq"){st.tq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-tr").innerHTML=trPage();const i=document.querySelector("[data-f=tq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="fv")st.fv=e.target.value;else st[f][+e.target.dataset.i]=e.target.value;
   save();document.getElementById("calc-res").innerHTML=calcRes();
 });
