@@ -8,7 +8,7 @@
       pl:1 … プラス値配合のモンスター（検索結果の赤い＋アイコン）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）。zk はゲームのモンスターライブラリの番号で、画面にはこちらを表示
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「スキル」（覚える特技は SK）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）
+  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -129,7 +129,7 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 
 /* タブ */
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 0}
-.tabs button{border:0;background:none;padding:8px 12px 6px;white-space:nowrap;font-weight:700;font-size:var(--fs-m);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button{border:0;background:none;padding:8px 9px 6px;white-space:nowrap;font-weight:700;font-size:var(--fs-m);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
 .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 
 /* 系統タブ */
@@ -187,6 +187,11 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .mv.sp{border-color:hsl(352 70% 52%)}.mv.ph{border-color:hsl(28 85% 50%)}.mv.br{border-color:hsl(285 50% 52%)}
 .mv.heal{border-color:hsl(140 55% 40%)}.mv.rev{border-color:hsl(48 90% 48%)}.mv.buf{border-color:hsl(205 70% 50%)}
 .mv.dn{border-color:hsl(190 50% 40%)}.mv.bad{border-color:hsl(320 40% 50%)}.mv.up{border-color:hsl(40 10% 60%)}
+.ac .badge,.tq .badge{display:inline-block;margin-left:8px;font-size:.72em;font-weight:700;color:var(--sheet);background:var(--accent);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.ac .ref{color:var(--mute)}
+.ac .mats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-s);margin-top:2px}
+.ac .mats b{font-weight:700;margin-left:2px}
+.ac .mats .g{margin-left:auto;font-weight:700;color:var(--accent)}
 .tk .tn{font-weight:700;color:var(--accent)}
 .tk p{margin:2px 0 4px}
 .tk summary{font-size:var(--fs-s);color:var(--mute);font-weight:700;cursor:pointer}
@@ -212,6 +217,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
   <button role="tab" data-tab="kei" aria-selected="false">系統</button>
   <button role="tab" data-tab="sk" aria-selected="false">スキル</button>
   <button role="tab" data-tab="tr" aria-selected="false">特性</button>
+  <button role="tab" data-tab="ac" aria-selected="false">アクセ</button>
 </nav>
 <section id="p-mon">
 <div class="bar" id="bar"></div>
@@ -220,6 +226,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 <section id="p-kei" class="kp" hidden></section>
 <section id="p-sk" class="kp tp" hidden></section>
 <section id="p-tr" class="kp tp" hidden></section>
+<section id="p-ac" class="kp tp" hidden></section>
 </div>
 <script>
 /* ===== データ：1体＝1件。gr は ★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ] ===== */
@@ -1099,6 +1106,11 @@ const M=[
    sk:["フレア"],
    tr:[["火のコツ"],["ちからため",20],["スモールキラー",40]],
    lt:[["2回行動"],["癒やしの大力"],["ときどきバイキルト",60]]},
+  {no:176,nm:"キラーマシン",sz:"S",rk:"B",kt:"物質",
+   gr:[2, 2, 4, 5, 5, 3],
+   sk:["剣闘士"],
+   tr:[["1〜2回行動"],["会心率アップ大",20],["休みブレイク大",40]],
+   lt:[["風ブレイク大"],["たいでんたいしつ"],["風のコツ",60]]},
 ];
 
 const RANKS=["S","A","B","C","D","E","F","G"];
@@ -1123,7 +1135,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={sq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
+let st={aq:"",sq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -1597,6 +1609,84 @@ function skPage(){
 <p class="note">図鑑のモンスターが持つスキル ${Object.keys(H).length}種類。数字は覚えるのに必要なSP。特技の色は種類の目安です（名前から自動で分けています）。</p><div class="mvs lg">${lg}</div></div>`+(cards||`<p class="empty">あてはまるスキルがありません</p>`);
 }
 
+/* ===== アクセサリータブ：アクセサリー強化屋で「追加する特性」
+   AC … [タブ, 特性名, ゲーム内の説明（スクショで確認したものだけ）, 必要素材, 必要G]
+   並びはゲームの一覧の順（スクショで見えた範囲）。説明が null のものは、同じ仲間の説明や特性タブから参考を出す ===== */
+const ACT=[["up","能力・行動（↑↓）"],["atk","攻撃（剣）"],["def","防御（盾）"],["heal","回復（＋）"],["etc","その他（キラキラ）"]];
+const AC=[
+ ["up","ときどきバイキルト","戦闘中　たまに　自分に　バイキルトを使う",[["アレキサンドライト",3],["ドラゴンのツノ",6],["つけもの石",10]],10000],
+ ["up","みかわしアップ小"],["up","会心率アップ小"],["up","魔力暴走率アップ小"],["up","ぼうえいほんのう"],["up","ときどきスカラ"],
+ ["up","ときどきピオラ"],["up","ときどきインテ"],["up","ときどきまもりの霧"],["up","ちからため"],["up","みかわしアップ大"],
+ ["up","アンチみかわし","敵のみかわしを無効化する",[["赤い宝石",6],["スライムゼリー",10],["ふしぎな海草",10]],5000],
+ ["up","会心率アップ大"],["up","ピンチで会心"],["up","魔力暴走率アップ大"],["up","ピンチで魔力暴走"],["up","プレッシャー"],
+ ["up","星のおくりもの","たまに　攻撃力　守備力　すばやさ　かしこさの　いずれかが　かなり上がる",[["天使のソーマ",3],["ミスリルこうせき",6],["レッドアイ",10]],10000],
+ ["up","とうそうほんのう"],["up","かいひほんのう"],["up","背水の陣"],["up","ファイターズハイ"],
+ ["up","マジシャンズハイ","魔力が暴走したとき　かしこさが　かなり上がる",[["まほうの樹木",6],["あまつゆのいと",10],["ふしぎな海草",10]],5000],
+ ["atk","ゾンビキラー","ゾンビ系のモンスターに　与えるダメージが増える　相手のすべての耐性値を　少し下げて判定する",[["せいれいせき",6],["けもののホネ",10],["へびのぬけがら",10]],5000],
+ ["atk","こんらん攻撃"],["atk","ミラクル攻撃"],["atk","メタルハンター"],["atk","きょうせんし"],["atk","地ブレイク小"],
+ ["atk","こんらんブレイク小"],["atk","スライムキラー"],["atk","ドラゴンキラー"],["atk","魔獣キラー"],["atk","自然キラー"],
+ ["atk","悪魔キラー","悪魔系のモンスターに　与えるダメージが増える　相手のすべての耐性値を　少し下げて判定する",[["ひかりの石",6],["こうもりのはね",10],["ようせいの綿花",10]],5000],
+ ["atk","物質キラー"],["atk","？？？キラー"],["atk","どく攻撃"],["atk","ショック攻撃"],["atk","ねむり攻撃"],
+ ["atk","マヒ攻撃","通常攻撃をしたとき　たまに　相手を　マヒ状態にする",[["天使のソーマ",3],["黄色の宝石",6],["けものの皮",10]],10000],
+ ["atk","ザキ攻撃"],["atk","マホトラ攻撃"],["atk","メタルキラー"],["atk","ねがえり"],["atk","たいでんたいしつ"],
+ ["atk","しっぺがえし","状態異常にされたとき　その相手も　同じ状態異常にする",[["オリハルコン",3],["にじいろの布きれ",3],["やみの樹木",6]],15000],
+ ["atk","火ブレイク小"],["atk","水ブレイク小"],["atk","風ブレイク小"],["atk","爆発ブレイク小"],["atk","氷結ブレイク小"],
+ ["atk","電撃ブレイク小","電撃属性の攻撃のダメージが　少し上がる",[["いかずちのたま",6],["イエローアイ",10],["スライムゼリー",10]],5000],
+ ["atk","光ブレイク小"],["atk","闇ブレイク小"],["atk","弱体化ブレイク小"],["atk","幻惑ブレイク小"],["atk","封じブレイク小"],
+ ["atk","MP吸収ブレイク小","MPを吸収する攻撃が　少し　効きやすくなる",[["まりょくの土",6],["ようせいの綿花",10],["みがきずな",10]],5000],
+ ["atk","ねむりブレイク小"],["atk","マヒブレイク小"],["atk","休みブレイク小"],["atk","どくブレイク小"],
+ ["atk","即死ブレイク小","即死させる攻撃が　少し　効きやすくなる",[["紫の宝石",6],["けもののホネ",10],["へびのぬけがら",10]],5000],
+ ["def","ぐるぐるボディ","直接攻撃してきた敵を　たまに　混乱状態にする",[["にじいろの布きれ",3],["さとりそう",6],["うるわしきのこ",10]],10000],
+ ["def","地ガード小"],["def","こんらんガード小"],["def","ギャンブルボディ"],["def","やいばのボディ"],["def","どくどくボディ"],
+ ["def","ヘロヘロボディ"],["def","スヤスヤボディ"],["def","ビリビリボディ"],["def","マホキテボディ"],["def","キラキラボディ"],
+ ["def","火ガード小","火属性の攻撃に　少し　強くなる",[["赤い宝石",6],["ふしぎなひだね",10],["レッドアイ",10]],5000],
+ ["def","水ガード小"],["def","風ガード小"],["def","爆発ガード小"],["def","氷結ガード小"],["def","電撃ガード小"],
+ ["def","光ガード小","光属性の攻撃に　少し　強くなる",[["ひかりの石",6],["かがみ石",10],["かがやきの樹液",10]],5000],
+ ["def","闇ガード小"],["def","弱体化ガード小"],["def","幻惑ガード小"],["def","封じガード小"],["def","MP吸収ガード小"],
+ ["def","ねむりガード小","眠り状態に　少し　なりにくくなる",[["青い宝石",6],["ブルーアイ",10],["イエローアイ",10]],5000],
+ ["def","マヒガード小"],["def","休みガード小"],["def","どくガード小"],
+ ["def","即死ガード小","少し　即死しにくくなる",[["紫の宝石",6],["けもののホネ",10],["へびのぬけがら",10]],5000],
+ ["heal","魔力の風","戦闘中　たまに　仲間全員のMPを　1〜回復する　レベルが高いほど　回復量が上がる",[["まりょくの土",6],["あまつゆのいと",10],["きよめの水",10]],5000],
+ ["heal","自動HP回復"],["heal","自動MP回復"],["heal","癒やしの力"],["heal","ツッコミ"],["heal","セラピー"],["heal","くじけぬ心"],
+ ["heal","てんしのきまぐれ","死んでしまっても　たまに生き返る",[["かがやきそう",6],["ようせいの綿花",10],["へびのぬけがら",10]],5000],
+ ["etc","消費MPせつやく","消費MPが　3/4になる",[["ふしぎなひだね",5],["コットン草",5],["うるわしきのこ",5]],1000],
+ ["etc","スカウト%アップ"],["etc","火のコツ"],["etc","水のコツ"],["etc","風のコツ"],["etc","地のコツ"],
+ ["etc","爆発のコツ"],["etc","氷結のコツ"],["etc","電撃のコツ"],["etc","光のコツ"],["etc","闇のコツ"],
+ ["etc","回復のコツ","回復特技の効果が上がり　消費MPも少なくなる",[["せいじゃのはい",3],["天使のソーマ",3],["かがやきそう",6]],15000],
+ ["etc","経験値アップ小"],["etc","経験値アップ中"],["etc","経験値アップ大"],["etc","ゴールドアップ小"],["etc","ゴールドアップ中"],
+ ["etc","ゴールドアップ大","戦闘で手に入るゴールドが　かなり　増える",[["オリハルコン",3],["いかずちのたま",6],["かがやきの樹液",10]],10000],
+ ["etc","アイテム%アップ小"],["etc","アイテム%アップ中"],
+ ["etc","アイテム%アップ大","戦闘後　アイテムのドロップ確率が　かなり　上がる",[["アレキサンドライト",3],["赤いサンゴ",6],["レッドアイ",10]],10000]];
+/* 強化したアクセサリー … [名前, 強化前, 強化後, 変わる能力] */
+const ACU=[["命のゆびわ","最大HP +10","最大HP +25","命のゆびわ+"]];
+const ACE={"火":"火","水":"水","風":"風","地":"地","爆発":"爆発","氷結":"氷結","電撃":"電撃","光":"光","闇":"闇"};
+function acRef(n){
+  let m;
+  if(m=n.match(/^(.+)キラー$/)){if(n==="メタルキラー"||n==="スモールキラー"||n==="ラージキラー")return TK[n]&&TK[n][1];
+    return `${m[1]}系のモンスターに与えるダメージが増え、相手の耐性を少し下げて判定する`}
+  if(m=n.match(/^(.+)ブレイク小$/)){return ACE[m[1]]?`${m[1]}属性の攻撃のダメージが少し上がる`:`${m[1]==="こんらん"?"混乱":m[1]}の攻撃が少し効きやすくなる`}
+  if(m=n.match(/^(.+)ガード小$/)){const k={"こんらん":"混乱","ねむり":"眠り","どく":"毒"}[m[1]]||m[1];
+    if(ACE[m[1]])return `${m[1]}属性の攻撃に少し強くなる`;if(m[1]==="即死")return "少し即死しにくくなる";return `${k}${/弱体化|封じ|MP吸収|幻惑/.test(k)?"の攻撃が少し効きにくくなる":"状態に少しなりにくくなる"}`}
+  if(m=n.match(/^(ゴールドアップ|アイテム%アップ)(小|中)$/)){const d=AC.find(a=>a[1]===m[1]+"大");if(d&&d[2])return d[2].replace(/　/g,"").replace("かなり",m[2]==="小"?"少し":"そこそこ")+"（大より効果は小さい）"}
+  if(n.endsWith("小")){const b=n.replace(/小$/,"大");if(TK[b])return TK[b][1].replace("かなり","少し").replace("けっこう","少し")+"（大より効果は小さい）"}
+  return TK[n]?TK[n][1]:null;
+}
+function acPage(){
+  const q=(st.aq||"").trim();
+  const L=AC.filter(a=>!q||a[1].includes(q)||(a[2]||acRef(a[1])||"").includes(q));
+  const sec=ACT.map(([t,l])=>{
+    const A=L.filter(a=>a[0]===t);if(!A.length)return"";
+    return `<div class="box"><h2>${l}<span class="note"> ${A.length}</span></h2>${A.map(([_,n,d,mt,g])=>{
+      const ref=d?null:acRef(n);
+      return `<div class="tk ac"><div class="tn">${TK[n]?`<a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a>`:esc(n)}${d?'<span class="badge">ゲーム内の説明</span>':""}</div>
+<p>${d?esc(d):ref?`<span class="ref">${esc(ref)}</span>`:'<span class="note">説明はまだ未登録</span>'}</p>
+${mt?`<div class="mats">${mt.map(([x,c])=>`<span>${esc(x)}<b>×${c}</b></span>`).join("")}<span class="g">${g.toLocaleString()} G</span></div>`:""}</div>`}).join("")}</div>`}).join("");
+  const up=`<div class="box"><h2>強化したアクセサリー</h2><table><thead><tr><th class="r">アクセサリー</th><th>強化前</th><th>強化後</th></tr></thead><tbody>${
+    ACU.map(([a,b,c,d])=>`<tr><td class="r">${esc(a)} → <b>${esc(d)}</b></td><td>${esc(b)}</td><td class="top">${esc(c)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="box tq"><input type="search" data-f="aq" placeholder="特性名・説明で検索" value="${esc(q)}" aria-label="アクセサリーの特性を検索">
+<p class="note">アクセサリー強化屋でアクセサリーに追加できる特性 ${AC.length}種類（スクショで見えた範囲）。並びはゲームの一覧の順。<span class="badge">ゲーム内の説明</span>はスクショで確認したもの、うすい文字は同じ仲間の説明や特性タブからの参考です。素材と費用はスクショで確認したものだけ載せています。</p></div>`+(sec||`<p class="empty">あてはまる特性がありません</p>`)+up;
+}
+
 function show(){
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
   document.getElementById("p-mon").hidden=st.tab!=="mon";
@@ -1606,6 +1696,8 @@ function show(){
   if(st.tab==="tr"&&!t.querySelector(".tq"))t.innerHTML=trPage();
   const k2=document.getElementById("p-sk");k2.hidden=st.tab!=="sk";
   if(st.tab==="sk"&&!k2.querySelector(".tq"))k2.innerHTML=skPage();
+  const k3=document.getElementById("p-ac");k3.hidden=st.tab!=="ac";
+  if(st.tab==="ac"&&!k3.querySelector(".tq"))k3.innerHTML=acPage();
 }
 
 document.addEventListener("click",e=>{
@@ -1621,6 +1713,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   const f=e.target.dataset.f;if(!f)return;
+  if(f==="aq"){st.aq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-ac").innerHTML=acPage();const i=document.querySelector("[data-f=aq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="sq"){st.sq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-sk").innerHTML=skPage();const i=document.querySelector("[data-f=sq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="tq"){st.tq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-tr").innerHTML=trPage();const i=document.querySelector("[data-f=tq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="fv")st.fv=e.target.value;else st[f][+e.target.dataset.i]=e.target.value;
