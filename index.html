@@ -133,8 +133,8 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .radar .tl{fill:var(--mute);font-family:var(--f);font-weight:700}
 
 /* タブ */
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 0}
-.tabs button{border:0;background:none;padding:8px 9px 6px;white-space:nowrap;font-weight:700;font-size:var(--fs-m);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{border:0;background:none;padding:8px 5px 6px;white-space:nowrap;font-weight:700;font-size:var(--fs-m);color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
 .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 
 /* 系統タブ */
@@ -183,6 +183,16 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .sk1 summary{font-size:var(--fs-s);color:var(--mute);font-weight:700;cursor:pointer;margin-top:6px}
 .sk1 .hs{display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0 2px}
 .sk1 .hs a{display:inline-flex;align-items:center;gap:5px;color:var(--ink);text-decoration:none;font-size:var(--fs-s);font-weight:700}
+.tg{grid-column:1/-1}
+.tg h2 .mv{font-size:var(--fs-m)}
+.tg1{padding:8px 4px;border-top:1px solid var(--line);scroll-margin-top:80px;transition:background .4s;border-radius:6px}
+.tg1 .tn{display:flex;align-items:baseline;gap:10px}
+.tg1 .mp{font-size:var(--fs-s);color:var(--mute);font-variant-numeric:tabular-nums}
+.tg1 .ef{margin:2px 0 4px}
+.tg1 .by{display:flex;flex-wrap:wrap;gap:4px 6px}
+.tg1 .by a{font-size:var(--fs-s);color:var(--ink);text-decoration:none;background:var(--tint);border-radius:6px;padding:1px 7px;font-weight:700}
+.tg1 .by a b{font-weight:400;color:var(--mute);margin-left:4px;font-variant-numeric:tabular-nums}
+a.mv{color:var(--ink);text-decoration:none}
 .mvs{display:flex;flex-wrap:wrap;gap:5px}
 .mvs.lg{margin-top:6px}
 .mv{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-s);font-weight:700;padding:2px 8px;border-radius:8px;border-left:4px solid;background:var(--tint)}
@@ -238,6 +248,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
   <button role="tab" data-tab="mon" aria-selected="true">モンスター</button>
   <button role="tab" data-tab="kei" aria-selected="false">系統</button>
   <button role="tab" data-tab="sk" aria-selected="false">スキル</button>
+  <button role="tab" data-tab="tg" aria-selected="false">特技</button>
   <button role="tab" data-tab="tr" aria-selected="false">特性</button>
   <button role="tab" data-tab="ac" aria-selected="false">アクセ</button>
 </nav>
@@ -247,6 +258,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 </section>
 <section id="p-kei" class="kp" hidden></section>
 <section id="p-sk" class="kp tp" hidden></section>
+<section id="p-tg" class="kp tp" hidden></section>
 <section id="p-tr" class="kp tp" hidden></section>
 <section id="p-ac" class="kp tp" hidden></section>
 </div>
@@ -518,7 +530,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={aq:"",sq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
+let st={aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -1002,10 +1014,250 @@ function skPage(){
     const tags=Object.entries(cnt).filter(([k])=>k!=="能力アップ").sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k);
     const hs=H[n].sort((a,b)=>(a.zk||9999)-(b.zk||9999)||a.no-b.no);
     return `<div class="box sk1" id="${sid(n)}"><div class="tn">${esc(n)}<span class="note">${tags.length?"　"+tags.join("・"):""}</span></div>
-<div class="mvs">${L.length?L.map(([t,sp])=>`<span class="mv ${skc(t)[0]}${q&&t.includes(q)?" hit":""}"><b>${sp}</b>${esc(t)}</span>`).join(""):'<span class="note">未登録</span>'}</div>
+<div class="mvs">${L.length?L.map(([t,sp])=>skc(t)[0]==="up"?`<span class="mv up${q&&t.includes(q)?" hit":""}"><b>${sp}</b>${esc(t)}</span>`:`<a href="#" data-tgl="${esc(t)}" class="mv ${skc(t)[0]}${q&&t.includes(q)?" hit":""}"><b>${sp}</b>${esc(t)}</a>`).join(""):'<span class="note">未登録</span>'}</div>
 <details><summary>持っているモンスター ${hs.length}体</summary><div class="hs">${hs.map(m=>`<a href="#m${m.no}" data-go="${m.no}">${kt(m.kt)}${esc(m.nm)}</a>`).join("")}</div></details></div>`}).join("");
   return `<div class="box tq"><input type="search" data-f="sq" placeholder="スキル名・特技名で検索（例：ザオラル）" value="${esc(q)}" aria-label="スキルを検索">
 <p class="note">図鑑のモンスターが持つスキル ${Object.keys(H).length}種類。数字は覚えるのに必要なSP。特技の色は種類の目安です（名前から自動で分けています）。</p><div class="mvs lg">${lg}</div></div>`+(cards||`<p class="empty">あてはまるスキルがありません</p>`);
+}
+
+/* ===== 特技タブ：スキルタブのスキルで覚える特技をまとめたもの
+   TG … 特技名: [消費MP, 効果の要約]（ネットの攻略情報から要約。MPが空のものは未確認）
+   能力アップ（攻撃力+8 など）・○○ガード大・自動HP/MP回復は特技ではないので除外 ===== */
+const TG={
+"メラ":["2","敵1体に火の小ダメージ"],
+"ホイミ":["3","仲間1体のHPを少し回復"],
+"スライムたたき":["4","スライム系に大きめの打撃"],
+"デイン":["2","敵1体に電撃の小ダメージ"],
+"ピオラ":["3","仲間1体のすばやさを大きく上げる"],
+"まぶしい光":["2","敵の攻撃命中率を下げる"],
+"ベホイミ":["8","仲間1体のHPを中程度回復"],
+"かぶとわり":["4","ダメージを与え、ときどき守備力を下げる"],
+"メタル斬り":["4","メタル系に必ず1以上のダメージ"],
+"だいせつだん":["4","物質系に大きめの斬撃"],
+"いわなげ":["4","敵1体に地の小ダメージ"],
+"スクルト":["4","仲間全体の守備力を上げる"],
+"マホトーン":["3","敵全体の呪文を封じる"],
+"せいけんづき":["20","溜めて次のラウンドに守備力無視の中ダメージ"],
+"メガンテ":["全部","自分と引き換えに敵全体へ即死効果"],
+"どくこうげき":["2","ダメージを与え、ときどき毒にする"],
+"ボミエ":["3","敵1体のすばやさを大きく下げる"],
+"ねむりこうげき":["4","ダメージを与え、ときどき眠らせる"],
+"あまい息":["3","敵全体を眠らせるブレス"],
+"やけつく息":["4","敵全体をマヒさせるブレス"],
+"こんらんこうげき":["4","ダメージを与え、ときどき混乱させる"],
+"ザキ":["9","敵1体を即死させる"],
+"あくま斬り":["4","悪魔系に大きめの斬撃"],
+"いなずま":["12","敵全体に電撃の中ダメージ"],
+"いなずま斬り":["2","敵1体に電撃の小ダメージの斬撃"],
+"いやしの雨":["40","次のラウンドに仲間全体のHPを回復"],
+"おうぎのまい":["8","敵をランダムに3〜4回攻撃する踊り"],
+"おたけび":["3","敵全体をときどき1ラウンド動けなくする"],
+"かえん斬り":["2","敵1体に火の小ダメージの斬撃"],
+"かがやく息":["30","敵全体に氷結の特大ブレス"],
+"かまいたち":["4","敵1体に風の小ダメージ"],
+"ぎゃくふう":["10","仲間全員が一度だけブレスをはね返す"],
+"くちをふさぐ":["6","敵のブレス攻撃を一定ターン封じる"],
+"けもの斬り":["4","魔獣系に大きめの斬撃"],
+"こおりの息":["6","敵全体に氷結の中ブレス"],
+"こごえる吹雪":["15","敵全体に氷結の大ブレス"],
+"さそう踊り":["2","敵全体をときどき1ラウンド動けなくする踊り"],
+"さみだれ斬り":["5","敵全体を斬る（右の敵ほど弱い）"],
+"しぜん斬り":["4","自然系に大きめの斬撃"],
+"しっぷうづき":["2","ラウンドの最初に攻撃（ダメージは小さめ）"],
+"しゃくねつ":["30","敵全体に火の特大ブレス"],
+"しんくうは":["12","敵全体に風の中ダメージ"],
+"しんくう斬り":["2","敵1体に風の小ダメージの斬撃"],
+"じひびき":["12","敵全体に地の中ダメージ"],
+"すなけむり":["2","敵全体の命中率を下げる"],
+"たぎる":["10","次の攻撃を強くし、回避されにくくする"],
+"だいぼうぎょ":["3","そのラウンドの被ダメージを約1/10に（1戦1回）"],
+"つめたい息":["3","敵全体に氷結の小ブレス"],
+"つるぎのまい":["15","敵をランダムに3〜7回攻撃する踊り"],
+"てっぽう水":["12","敵全体に水の中ダメージ"],
+"どくの息":["3","敵全体を毒にするブレス"],
+"なめまわし":["1","敵1体をときどき動けなくし、守備力を下げる"],
+"はげしい炎":["15","敵全体に火の大ブレス"],
+"はやぶさ斬り":["20","敵1体に2回斬りかかる（1回は小さめ）"],
+"ばくれつけん":["20","敵をランダムに4回攻撃"],
+"ひかりのはどう":["60","仲間全体の状態異常を治す"],
+"ひかりの息":["22","敵全体に光の大ブレス、ときどき混乱"],
+"ひばしら":["4","敵1体に火の小ダメージ"],
+"ひゃくれつなめ":["8","敵1体をときどき動けなくし、守備力を大きく下げる"],
+"ふしぎな踊り":["","敵1体のMPを減らす踊り"],
+"まもりの霧":["10","一度だけダメージを無効にする（一部を除く）"],
+"まわしげり":["8","敵全体を蹴る（守備力無視・右の敵ほど弱い）"],
+"みかわしきゃく":["1","自分の回避率を上げる"],
+"みがわり":["5","仲間の身代わりになって攻撃を受ける"],
+"みずしぶき":["4","敵1体に水の小ダメージ"],
+"みなごろし":["4","敵か味方の1体に会心の一撃（味方に当たることも）"],
+"めいそう":["35","自分のHPを大きく回復"],
+"やいばくだき":["4","ダメージを与え、ときどき攻撃力を下げる"],
+"やみの息":["22","敵全体に闇の大ブレス、ときどき呪文封じ"],
+"ゆきだま":["4","敵1体に氷結の小ダメージ"],
+"アサシンアタック":["8","ダメージを与え、ときどき即死させる"],
+"アンカーナックル":["15","ラウンドの最後に行動し大ダメージ"],
+"イオ":["5","敵全体に爆発の小ダメージ"],
+"イオグランデ":["60","敵全体に爆発の特大ダメージ"],
+"イオナズン":["24","敵全体に爆発の大ダメージ"],
+"イオラ":["12","敵全体に爆発の中ダメージ"],
+"インテ":["3","仲間1体のかしこさを大きく上げる"],
+"インテラ":["4","仲間全体のかしこさを上げる"],
+"ウィングブロウ":["20","敵1体に風の小ダメージを2回"],
+"キアラル":["2","仲間全体の混乱を治す"],
+"キアリク":["2","仲間全体のマヒを治す"],
+"キアリー":["2","仲間全体の毒を治す"],
+"キラキラポーン":["8","一定ターン、仲間1体が状態異常にかからない"],
+"キングダムソード":["20","敵全体に中ダメージ、ときどき守備力ダウン"],
+"ギガデイン":["23","敵全体に電撃の大ダメージ"],
+"ギガブレイク":["40","敵全体に電撃の極大ダメージ"],
+"ギガ・マホトラ":["1","敵からMPを4回うばう"],
+"ギラ":["4","敵全体に光の小ダメージ"],
+"ギラグレイド":["54","敵全体に光の特大ダメージ"],
+"サンドブレス":["22","敵全体に地の大ブレス、命中率ダウン"],
+"ザオラル":["8","倒れた仲間1体を生き返らせる（失敗することも）"],
+"ザバ":["2","敵1体に水の小ダメージ"],
+"ザバトローム":["29","敵1体に水の特大ダメージ"],
+"ザバラ":["5","敵1体に水の中ダメージ"],
+"ザバラーン":["11","敵1体に水の大ダメージ"],
+"ザメハ":["2","仲間全体の眠りを治す"],
+"シビリーニョ":["15","敵全体をマヒさせる"],
+"シビー":["8","敵1体をマヒさせる"],
+"シャイニングボウ":["24","敵をランダムに光の攻撃で4〜12回"],
+"ジゴデイン":["61","敵全体に電撃の特大ダメージ"],
+"ジバリア":["5","次のラウンドに敵全体へ地の小ダメージ"],
+"ジバリカ":["12","次のラウンドに敵全体へ地の中ダメージ"],
+"ジバリーナ":["23","次のラウンドに敵全体へ地の大ダメージ"],
+"スカラ":["3","仲間1体の守備力を大きく上げる"],
+"ミラクルバリア":["12","仲間全体の耐性を上げる"],
+"ゾンビ斬り":["4","ゾンビ系に大きめの斬撃"],
+"タナトスハント":["4","敵1体を攻撃、毒・マヒの相手には大ダメージ"],
+"ドラゴン斬り":["4","ドラゴン系に大きめの斬撃"],
+"ドルクマ":["6","敵1体に闇の中ダメージ"],
+"ドルマ":["3","敵1体に闇の小ダメージ"],
+"ドルマドン":["30","敵1体に闇の特大ダメージ"],
+"ドルモーア":["10","敵1体に闇の大ダメージ"],
+"ハッスルダンス":["40","仲間の誰かのHPを数回回復する踊り"],
+"ハートブレイク":["4","ダメージを与え、ときどき動けなくする"],
+"バイキルト":["6","仲間1体の攻撃力を大きく上げる"],
+"バイシオン":["10","仲間全体の攻撃力を上げる"],
+"バギ":["4","敵全体に風の小ダメージ"],
+"バギクロス":["22","敵全体に風の大ダメージ"],
+"バギマ":["11","敵全体に風の中ダメージ"],
+"バーハ":["4","仲間1体のブレスダメージを大きく減らす"],
+"ヒャダルコ":["12","敵全体に氷結の中ダメージ"],
+"ヒャド":["3","敵1体に氷結の小ダメージ"],
+"ヒュプノスハント":["4","敵1体を攻撃、眠り・混乱の相手には大ダメージ"],
+"ピオリム":["4","仲間全体のすばやさを上げる"],
+"フバーハ":["4","仲間全体のブレスダメージを減らす"],
+"フリーズブレード":["27","敵全体に氷結の中ダメージ、ときどき動けなくする"],
+"フール":["3","敵1体のかしこさを大きく下げる"],
+"ヘナトス":["6","敵1体の攻撃力を大きく下げる"],
+"ベギラゴン":["22","敵全体に光の大ダメージ"],
+"ベギラマ":["11","敵全体に光の中ダメージ"],
+"ベホイム":["40","仲間1体のHPを大きく回復"],
+"ベホマラー":["26","仲間全体のHPを回復"],
+"ボミオス":["4","敵全体のすばやさを下げる"],
+"マダンチョ":["1","MPの1/4を使い、敵1体に光の呪文ダメージ"],
+"マヌーサ":["3","敵全体を幻惑させる"],
+"マヒこうげき":["4","ダメージを与え、ときどきマヒさせる"],
+"マヒャド":["22","敵全体に氷結の大ダメージ"],
+"ひょうけつ斬り":["2","敵1体に氷結の小ダメージの斬撃"],
+"マフール":["4","敵全体のかしこさを下げる"],
+"マホカンタ":["32","敵の呪文をはね返す"],
+"マホトラ":["","敵1体からMPをうばう"],
+"マホトラ踊り":["","敵1体からMPをうばう踊り"],
+"ミラクルソード":["10","敵1体を斬り、与えたダメージの半分ほどHP回復"],
+"メガザル":["100","命と引き換えに仲間全員を回復・復活"],
+"メダパニ":["5","敵1体を混乱させる"],
+"メダパニダンス":["2","敵全体を混乱させる踊り"],
+"メダパーニャ":["10","敵全体を混乱させる"],
+"メラガイアー":["32","敵1体に火の特大ダメージ"],
+"メラゾーマ":["12","敵1体に火の大ダメージ"],
+"メラミ":["5","敵1体に火の中ダメージ"],
+"ライデイン":["13","敵全体に電撃の中ダメージ"],
+"ラリホー":["3","敵1体を眠らせる"],
+"ラリホーマ":["8","敵全体を眠らせる"],
+"ルカナン":["4","敵全体の守備力を下げる"],
+"ルカニ":["3","敵1体の守備力を大きく下げる"],
+"ヴェレ":["3","敵1体を毒にする"],
+"ヴェレーノ":["8","敵全体を毒にする"],
+"会心封じ":["6","敵の会心の一撃を一定ターン封じる"],
+"大地斬":["15","敵全体に地の中ダメージの斬撃"],
+"息をすいこむ":["0","次のブレス攻撃のダメージを上げる"],
+"暗黒斬":["15","敵全体に闇の中ダメージの斬撃"],
+"氷結らんげき":["20","敵をランダムに氷結の攻撃で4回"],
+"海波斬":["15","敵全体に水の中ダメージの斬撃"],
+"火の息":["3","敵全体に火の小ブレス"],
+"火炎の息":["6","敵全体に火の中ブレス"],
+"灼熱斬":["15","敵全体に火の中ダメージの斬撃"],
+"空裂斬":["15","敵全体に風の中ダメージの斬撃"],
+"蒼天魔斬":["20","敵1体に大ダメージ、ときどきマヒ"],
+"閃光斬":["15","敵全体に光の中ダメージの斬撃"],
+"まじん斬り":["8","敵1体を斬る（当たれば会心だがミスしやすい）"],
+"ザオリク":["80","倒れた仲間1体を必ず生き返らせる"],
+"マグマ":["12","敵全体に火の中ダメージ"],
+"煉獄火炎":["64","敵全体に火の極大ブレス、ときどき動けなくする"],
+"絶対零度":["64","敵全体に氷結の極大ブレス、ときどき動けなくする"],
+"居合一閃":["12","敵全体に中ダメージの斬撃（特性の影響を受けない）"],
+"ギガスラッシュ":["20","敵1体に電撃の極大斬撃、レベルが高いほど強い"],
+"必中拳":["8","敵1体を攻撃、みがわりと回避を無視"],
+"トルネード":["36","敵全体に風の極大ダメージ、レベルが高いほど強い"],
+"リザオラル":["60","仲間1体に、倒れた時に生き返る効果をつける"],
+"魔神乱打":["24","敵をランダムに4回攻撃（会心もミスも出やすい）"],
+"タナトスムーチョ":["26","敵全体を攻撃、毒・猛毒・マヒの相手には大ダメージ"],
+"はかいのひとみ":["36","敵全体に特大ダメージの光線、レベルが高いほど強い"],
+"氷結のじゅばく":["55","敵全体に氷結の極大ダメージ、ときどきすばやさダウン"],
+"ゴールドフィンガー":["15","敵1体を攻撃し、相手の良い効果をほぼ消す"],
+"ジゴスパーク":["52","敵全体に電撃の極大ダメージ、レベルが高いほど強い"],
+"アゲハ乱舞":["15","敵全体を攻撃する踊り、すばやさが高いほど強い"],
+"グランドクロス":["60","敵全体に光の特大呪文、ゾンビ系に特に効く"],
+"邪悪なひかり":["10","敵全体の耐性を2〜5ターン下げる"],
+"死の踊り":["6","敵全体を即死させる踊り"],
+"ザラキ":["12","敵全体を即死させる（かしこさで成功率アップ）"],
+"おぞましいおたけび":["12","敵全体に中ダメージ、ときどき動けなくする"],
+"がんせきおとし":["36","敵全体に地の特大ダメージ、レベルが高いほど強い"],
+"ビッグバン":["52","敵全体に爆発の極大ダメージ、レベルが高いほど強い"],
+"つなみ":["52","敵全体に水の極大ダメージ、レベルが高いほど強い"],
+"いなずまダンス":["30","敵全体に電撃の特大ダメージの踊り、レベルが高いほど強い"],
+"ミラーステップ":["32","仲間全員が一度だけ敵の踊りをはね返す"],
+"炎のダンス":["30","敵全体に火の特大ダメージの踊り、レベルが高いほど強い"],
+"火炎竜":["36","敵全体に火の極大ダメージ、レベルが高いほど強い"],
+"黒くかがやく炎":["80","敵全体に闇の極大ブレス"],
+"アビスハンド":["52","敵全体に闇の極大ダメージ、レベルが高いほど強い"],
+"ヒュプノスムーチョ":["26","敵全体を攻撃、眠り・混乱の相手には大ダメージ"],
+"シルバースパーク":["52","敵全体に電撃の極大ダメージ"],
+"メイルストロム":["25","敵全体に水の大呪文、ときどき動けなくする"],
+"ベホマズン":["80","仲間全体のHPを大きく回復"],
+"ヴェレノーマ":["15","敵全体を猛毒にする"],
+"マダンテ":["全部","全MPを使い敵全体に光の究極呪文（MPが多いほど強い）"],
+"やみのはどう":["60","敵全体を弱体化させる"],
+"いてつくはどう":["60","敵全体の良い効果をほぼ打ち消す"],
+"絶望のひとみ":["64","敵全体に闇の極大ダメージ、ときどき倒れたら生き返れない状態に"],
+"ダークブレイク":["60","敵全体に闇の特大ダメージを2回"],
+"ギガクロスブレイク":["60","敵全体に電撃の特大ダメージを2回"],
+"百花繚乱":["20","敵全体に中ダメージ、ときどき命中率と耐性を下げる"],
+"メガザルダンス":["","命と引き換えに仲間全員を回復・復活させる踊り"],
+"ゴッドスマッシュ":["15","敵1体に光の大ダメージの拳"]};
+const gid=n=>"g-"+encodeURIComponent(n).replace(/%/g,"");
+function tgHolders(){
+  const H=skHolders();const h={};
+  Object.keys(H).forEach(s=>(SK[s]||[]).forEach(([t,sp])=>{if(skc(t)[0]==="up")return;(h[t]=h[t]||[]).push([s,sp])}));
+  Object.values(h).forEach(L=>L.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0],"ja")));
+  return h;
+}
+function tgPage(){
+  const h=tgHolders();const q=(st.gq||"").trim();
+  const mpn=n=>{const v=(TG[n]||[""])[0];return v===""?999:v==="全部"?998:+v};
+  const all=Object.keys(h);
+  const sec=SKC.filter(([c])=>c!=="up").map(([c,l])=>{
+    const L=all.filter(n=>skc(n)[0]===c&&(!q||n.includes(q)||(TG[n]&&TG[n][1].includes(q))||h[n].some(([s])=>s.includes(q))))
+      .sort((a,b)=>mpn(a)-mpn(b)||a.localeCompare(b,"ja"));
+    if(!L.length)return"";
+    return `<div class="box tg"><h2><span class="mv ${c}">${l}</span><span class="note"> ${L.length}種類</span></h2>${L.map(n=>{
+      const d=TG[n];const mp=d&&d[0]!==""?`<span class="mp">MP ${esc(d[0])}</span>`:"";
+      return `<div class="tg1" id="${gid(n)}"><div class="tn"><b>${esc(n)}</b>${mp}</div><div class="ef">${d?esc(d[1]):'<span class="note">効果未登録</span>'}</div><div class="by">${h[n].map(([s,sp])=>`<a href="#" data-skl="${esc(s)}">${esc(s)}<b>${sp}</b></a>`).join("")}</div></div>`}).join("")}</div>`}).join("");
+  return `<div class="box tq"><input type="search" data-f="gq" placeholder="特技名・効果・スキル名で検索（例：マヒ）" value="${esc(q)}" aria-label="特技を検索">
+<p class="note">スキルタブのスキルで覚える特技 ${all.length}種類。種類ごとに消費MPの少ない順。下の小さな札は覚えるスキルと必要SPで、押すとスキルタブへ移動します。能力アップ（攻撃力+8 など）・○○ガード大・自動HP/MP回復は除いています。効果と消費MPはネットの攻略情報からの要約です。</p></div>`+(sec||`<p class="empty">あてはまる特技がありません</p>`);
 }
 
 /* ===== アクセサリータブ：アクセサリー強化屋で「追加する特性」
@@ -1095,6 +1347,8 @@ function show(){
   if(st.tab==="tr"&&!t.querySelector(".tq"))t.innerHTML=trPage();
   const k2=document.getElementById("p-sk");k2.hidden=st.tab!=="sk";
   if(st.tab==="sk"&&!k2.querySelector(".tq"))k2.innerHTML=skPage();
+  const k4=document.getElementById("p-tg");k4.hidden=st.tab!=="tg";
+  if(st.tab==="tg"&&!k4.querySelector(".tq"))k4.innerHTML=tgPage();
   const k3=document.getElementById("p-ac");k3.hidden=st.tab!=="ac";
   if(st.tab==="ac"&&!k3.querySelector(".tq"))k3.innerHTML=acPage();
 }
@@ -1105,6 +1359,8 @@ document.addEventListener("click",e=>{
     const el=document.getElementById(tid(tl.dataset.tr));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
   const sl=e.target.closest("[data-skl]");if(sl){e.preventDefault();st.tab="sk";st.sq="";save();document.getElementById("p-sk").innerHTML="";show();
     const el=document.getElementById(sid(sl.dataset.skl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+  const gl=e.target.closest("[data-tgl]");if(gl){e.preventDefault();st.tab="tg";st.gq="";save();document.getElementById("p-tg").innerHTML="";show();
+    const el=document.getElementById(gid(gl.dataset.tgl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
   const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.sp=st.pl="all";save();render();show();
     const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
   const t=e.target.closest("[data-k]");if(!t)return;
@@ -1114,6 +1370,7 @@ document.addEventListener("input",e=>{
   const f=e.target.dataset.f;if(!f)return;
   if(f==="aq"){st.aq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-ac").innerHTML=acPage();const i=document.querySelector("[data-f=aq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="sq"){st.sq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-sk").innerHTML=skPage();const i=document.querySelector("[data-f=sq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
+  if(f==="gq"){st.gq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-tg").innerHTML=tgPage();const i=document.querySelector("[data-f=gq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="tq"){st.tq=e.target.value;const pos=e.target.selectionStart;document.getElementById("p-tr").innerHTML=trPage();const i=document.querySelector("[data-f=tq]");i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}return}
   if(f==="fv")st.fv=e.target.value;else st[f][+e.target.dataset.i]=e.target.value;
   save();document.getElementById("calc-res").innerHTML=calcRes();
