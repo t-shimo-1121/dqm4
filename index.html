@@ -1513,16 +1513,39 @@ function show(){
   if(st.tab==="ac"&&!k3.querySelector(".tq"))k3.innerHTML=acPage();
 }
 
+/* 戻る操作（スワイプ・戻るボタン）で直前のタブと表示位置に戻れるよう、移動ごとに履歴を積む */
+const HK=["tab","rk","sz","kt","sp","pl","tq","sq","gq","aq"];
+const hd=()=>(history.state&&history.state.d)||0;
+function snap(d){const s={y:scrollY,d};HK.forEach(k=>s[k]=st[k]);return s}
+function mark(){try{history.replaceState(snap(hd()),"")}catch(_){}}
+function push(){try{history.pushState(snap(hd()+1),"")}catch(_){}}
+try{history.scrollRestoration="manual"}catch(_){}
+addEventListener("popstate",e=>{
+  const s=e.state;if(!s)return;
+  const P={tq:"p-tr",sq:"p-sk",gq:"p-tg",aq:"p-ac"};
+  for(const k in P)if(k in s&&s[k]!==st[k])document.getElementById(P[k]).innerHTML="";
+  HK.forEach(k=>{if(k in s)st[k]=s[k]});save();render();show();
+  requestAnimationFrame(()=>scrollTo({top:s.y||0,behavior:"instant"}));
+});
+/* ホーム画面アプリ表示では端末の戻るスワイプが効かないことがあるので、左端から右へのスワイプで戻る */
+if(navigator.standalone||matchMedia("(display-mode: standalone)").matches){
+  let sx=null,sy=0;
+  addEventListener("touchstart",e=>{const t=e.touches[0];sx=e.touches.length===1&&t.clientX<30?t.clientX:null;sy=t.clientY},{passive:true});
+  addEventListener("touchend",e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);sx=null;
+    if(dx>70&&dy<60&&hd()>0)history.back()},{passive:true});
+}
+
 document.addEventListener("click",e=>{
-  const tb=e.target.closest("[data-tab]");if(tb){st.tab=tb.dataset.tab;save();show();scrollTo(0,0);return}
+  if(e.target.closest("[data-tab],[data-tr],[data-skl],[data-tgl],[data-go]"))mark();
+  const tb=e.target.closest("[data-tab]");if(tb){if(tb.dataset.tab===st.tab)return;st.tab=tb.dataset.tab;save();show();scrollTo(0,0);push();return}
   const tl=e.target.closest("[data-tr]");if(tl){e.preventDefault();st.tab="tr";st.tq="";save();document.getElementById("p-tr").innerHTML="";show();
-    const el=document.getElementById(tid(tl.dataset.tr));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+    const el=document.getElementById(tid(tl.dataset.tr));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const sl=e.target.closest("[data-skl]");if(sl){e.preventDefault();st.tab="sk";st.sq="";save();document.getElementById("p-sk").innerHTML="";show();
-    const el=document.getElementById(sid(sl.dataset.skl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+    const el=document.getElementById(sid(sl.dataset.skl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const gl=e.target.closest("[data-tgl]");if(gl){e.preventDefault();st.tab="tg";st.gq="";save();document.getElementById("p-tg").innerHTML="";show();
-    const el=document.getElementById(gid(gl.dataset.tgl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+    const el=document.getElementById(gid(gl.dataset.tgl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.sp=st.pl="all";save();render();show();
-    const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}return}
+    const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const t=e.target.closest("[data-k]");if(!t)return;
   st[t.dataset.k]=t.dataset.v;save();render();
 });
@@ -1538,6 +1561,7 @@ document.addEventListener("input",e=>{
 if(!Array.isArray(st.fp)||st.fp.length!==2)st.fp=["",""];
 if(!Array.isArray(st.fg)||st.fg.length!==4)st.fg=["","","",""];
 render();show();
+mark();
 
 </script>
 </body>
