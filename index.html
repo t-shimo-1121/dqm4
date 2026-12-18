@@ -13,7 +13,7 @@
       kg … 組み合わせ候補 [["名前", "系統"], …]  hb … 生息地 [地域, …]（無い時は空）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）
+  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）
   ・デザインは「ドラゴン育成ガイド」「旅行のしおり集」に合わせています
 -->
 <html lang="ja">
@@ -236,6 +236,26 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .kc dd+dt{margin-top:4px}
 .kc dt{font-size:var(--fs-s);color:var(--accent);font-weight:700;white-space:nowrap}
 .kc dd{margin:0;line-height:1.5}
+/* 育成タブ（性格） */
+.sei{font-variant-numeric:tabular-nums;table-layout:fixed}
+.sei th,.sei td{padding:5px 1px;font-size:var(--fs-s)}
+.sei th.r,.sei td.r{width:8.6em;white-space:nowrap}
+.sei td{font-size:var(--fs-m);letter-spacing:-.08em}.sei td.r,.sei th{font-size:var(--fs-s);letter-spacing:0}
+.sei td.u2{color:var(--hi);font-weight:700}
+.sei td.u1{color:var(--hi);font-weight:700}
+.sei td.d1{color:var(--lo);font-weight:700}
+.sei td.z{color:var(--grid)}
+.sei tr.pk td{background:var(--soft)}
+.scs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px;margin-top:8px}
+.yk td.r{white-space:normal}
+.yk td.r:first-child{white-space:nowrap;width:1%}
+.sc{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sc .sn{font-weight:700;font-size:var(--fs-l);line-height:1.3;margin-bottom:4px}
+.sc .ud{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:var(--fs-s);line-height:1.5}
+.sc .ud dt{font-weight:700}.sc .ud dd{margin:0;font-weight:700}
+.sc .ud .up{color:var(--hi)}.sc .ud .dn{color:var(--lo)}
+.sc .ud .nn{color:var(--mute);font-weight:400}
+.sc .rl{margin-top:4px;font-size:var(--fs-s);color:var(--mute)}
 </style>
 </head>
 <body>
@@ -251,6 +271,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
   <button role="tab" data-tab="tg" aria-selected="false">特技</button>
   <button role="tab" data-tab="tr" aria-selected="false">特性</button>
   <button role="tab" data-tab="ac" aria-selected="false">アクセ</button>
+  <button role="tab" data-tab="ik" aria-selected="false">育成</button>
 </nav>
 <section id="p-mon">
 <div class="bar" id="bar"></div>
@@ -261,6 +282,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 <section id="p-tg" class="kp tp" hidden></section>
 <section id="p-tr" class="kp tp" hidden></section>
 <section id="p-ac" class="kp tp" hidden></section>
+<section id="p-ik" class="kp" hidden></section>
 </div>
 <script>
 /* ===== データ：1体＝1件。gr は ★の数 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ] ===== */
@@ -1305,7 +1327,7 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
+let st={ik:"",aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
@@ -2144,6 +2166,65 @@ ${mt?`<div class="mats">${mt.map(([x,c])=>`<span>${esc(x)}<b>×${c}</b></span>`)
 <p class="note">アクセサリー強化屋でアクセサリーに追加できる特性 ${AC.length}種類（スクショで見えた範囲）。並びはゲームの一覧の順。<span class="badge">ゲーム内の説明</span>はスクショで確認したもの、うすい文字は同じ仲間の説明や特性タブからの参考です。素材と費用はスクショで確認したものだけ載せています。</p></div>`+(sec||`<p class="empty">あてはまる特性がありません</p>`)+up;
 }
 
+/* ===== 育成：性格（能力の上限に補正）。値は [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ] の補正（2＝＋200、1＝＋100、-1＝－100） ===== */
+const SEI=[
+  ["まじめ",[0,0,0,0,0,0],"補正なし。まんべんなく育つ"],
+  ["がんばりや",[2,-1,0,0,-1,0],"HPを伸ばしたい壁役"],
+  ["じょうねつか",[0,2,-1,-1,0,0],"MPを多く使う役"],
+  ["ゆうかん",[-1,0,2,0,0,-1],"物理アタッカー"],
+  ["まけずぎらい",[0,0,-1,2,0,-1],"守備を固めたい壁役"],
+  ["ちょとつもうしん",[0,-1,0,-1,2,0],"先手を取りたい役"],
+  ["れいせい",[-1,0,0,0,-1,2],"呪文アタッカー"],
+  ["らくてんか",[1,-1,1,0,-1,0],"打たれ強い物理アタッカー"],
+  ["きまぐれ",[1,0,0,1,-1,-1],"遅くてもよい壁役"],
+  ["せっきょくてき",[-1,1,-1,0,1,0],"速さ重視の補助・回復役"],
+  ["たかびしゃ",[-1,1,0,-1,0,1],"MPも欲しい呪文アタッカー"],
+  ["いのちしらず",[0,0,1,-1,1,-1],"速い物理アタッカー"],
+  ["にんじょうか",[0,-1,-1,1,0,1],"守備もほしい呪文役・回復役"]
+];
+const seiV=v=>v===2?"▲▲":v===1?"▲":v===-1?"▼":"－";
+const seiC=v=>v===2?"u2":v===1?"u1":v===-1?"d1":"z";
+function ikPage(){
+  const k=st.ik||"";const ki=ST_L.indexOf(k);
+  const rows=SEI.map(([n,v])=>`<tr${ki>=0&&v[ki]>0?' class="pk"':""}><td class="r"><b>${n}</b></td>${v.map(x=>`<td class="${seiC(x)}">${seiV(x)}</td>`).join("")}</tr>`).join("");
+  const nm=(v,f)=>v.map((x,i)=>f(x)?ST_L[i]+(x===2?"（大）":""):null).filter(Boolean).join("・");
+  const cards=SEI.map(([n,v,r])=>{const u=nm(v,x=>x>0),d=nm(v,x=>x<0);
+    return `<div class="sc"><div class="sn">${n}</div><dl class="ud"><dt class="up">上がる</dt><dd class="${u?"up":"nn"}">${u||"なし"}</dd><dt class="dn">下がる</dt><dd class="${d?"dn":"nn"}">${d||"なし"}</dd></dl><div class="rl">${esc(r)}</div></div>`}).join("");
+  const pick=`<div class="sorter"><span class="lb">伸ばしたい能力</span>${["",...ST_L].map(l=>`<button data-k="ik" data-v="${l}" aria-pressed="${k===l}">${l||"すべて"}</button>`).join("")}</div>`;
+  let byk="";
+  if(ki>=0){const L=v=>SEI.filter(s=>s[1][ki]===v).map(s=>`<b>${s[0]}</b>`).join("・")||"なし";
+    byk=`<div class="pts"><span>大きく上がる（＋200）：${L(2)}</span><span>上がる（＋100）：${L(1)}</span><span>下がる（－100）：${L(-1)}</span></div>`}
+  return `
+<div class="box"><h2>性格とは</h2>
+<p>すべてのモンスターに付く性格で、<b>能力の上限</b>が変わります。上がる能力は<b>＋100</b>か<b>＋200</b>、下がる能力は<b>－100</b>。<b>まじめ</b>以外は、上がる分と下がる分が同じ（合計±0）です。</p>
+<p class="note">性格はモンスター詳細でいつでも確認できます。上限が変わるので、差が出るのはレベル上げやタネ・きのみで上限近くまで育てたとき。成長の早さにも関わります。</p></div>
+
+<div class="box"><h2>性格ごとの上がる・下がる能力</h2>
+${pick}${byk}
+<table class="sei"><thead><tr><th class="r">性格</th>${GR_L.map(l=>`<th>${l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+<p class="note"><span style="color:var(--hi);font-weight:700">▲▲</span> 上限＋200　<span style="color:var(--hi);font-weight:700">▲</span> ＋100　<span style="color:var(--lo);font-weight:700">▼</span> －100　－ 変化なし</p></div>
+
+<div class="box" style="grid-column:1/-1"><h2>性格の一覧</h2>
+<div class="scs">${cards}</div>
+<p class="note">「向いている役」は補正から考えた目安です。</p></div>
+
+<div class="box"><h2>役割ごとのおすすめ</h2>
+<table class="yk"><tbody>
+<tr><td class="r"><b>物理アタッカー</b></td><td class="r">ゆうかん／いのちしらず・らくてんか</td></tr>
+<tr><td class="r"><b>呪文アタッカー</b></td><td class="r">れいせい／たかびしゃ・にんじょうか</td></tr>
+<tr><td class="r"><b>壁役</b></td><td class="r">まけずぎらい・がんばりや／きまぐれ</td></tr>
+<tr><td class="r"><b>素早さ重視</b></td><td class="r">ちょとつもうしん／せっきょくてき・いのちしらず</td></tr>
+</tbody></table></div>
+
+<div class="box"><h2>性格の変え方・引き継ぎ</h2>
+<ul class="li">
+<li><b>性格の本</b>（「まじめの本」など）を使うと、その性格に変わります。本は本棚や宝箱で手に入るほか、話が進むと道具屋で買えます（例：まじめの本 5000G）。</li>
+<li>成長の早さにも関わるので、本は<b>配合直後のLv1</b>で使うのがおすすめ。Lv100で使うと、前の性格で上限を超えていた分が減ります。</li>
+<li>配合では、親の性格が子に引き継がれやすい（両親それぞれ約40%、両親が同じ性格なら約80%）。狙った性格が出なければ、配合前にセーブしてやり直す方法もあります。</li>
+</ul>
+<p class="note">補正の値・確率は攻略サイト（GameWith・AppMedia・Game8）の情報をもとにまとめたものです。</p></div>`;
+}
+
 function show(){
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
   document.getElementById("p-mon").hidden=st.tab!=="mon";
@@ -2157,10 +2238,12 @@ function show(){
   if(st.tab==="tg"&&!k4.querySelector(".tq"))k4.innerHTML=tgPage();
   const k3=document.getElementById("p-ac");k3.hidden=st.tab!=="ac";
   if(st.tab==="ac"&&!k3.querySelector(".tq"))k3.innerHTML=acPage();
+  const k5=document.getElementById("p-ik");k5.hidden=st.tab!=="ik";
+  if(st.tab==="ik")k5.innerHTML=ikPage();
 }
 
 /* 戻る操作（スワイプ・戻るボタン）で直前のタブと表示位置に戻れるよう、移動ごとに履歴を積む */
-const HK=["tab","rk","sz","kt","sp","pl","tq","sq","gq","aq"];
+const HK=["tab","rk","sz","kt","sp","pl","tq","sq","gq","aq","ik"];
 const hd=()=>(history.state&&history.state.d)||0;
 function snap(d){const s={y:scrollY,d};HK.forEach(k=>s[k]=st[k]);return s}
 function mark(){try{history.replaceState(snap(hd()),"")}catch(_){}}
@@ -2193,7 +2276,7 @@ document.addEventListener("click",e=>{
   const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.sp=st.pl="all";save();render();show();
     const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const t=e.target.closest("[data-k]");if(!t)return;
-  st[t.dataset.k]=t.dataset.v;save();render();
+  st[t.dataset.k]=t.dataset.v;save();if(t.dataset.k==="ik"){show();return}render();
 });
 document.addEventListener("input",e=>{
   const f=e.target.dataset.f;if(!f)return;
