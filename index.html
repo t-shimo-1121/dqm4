@@ -228,9 +228,12 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .ts .tn{font-weight:700;grid-column:1/-1}
 .ts .tl2{color:var(--mute)}
 .ts b{font-variant-numeric:tabular-nums}
-.ts.ke{background:hsl(205 60% 92%)}.ts.ke .tl2{color:hsl(205 60% 38%)}
-.ts.ge{background:hsl(205 65% 84%)}.ts.ge .tl2{color:hsl(205 70% 30%);font-weight:700}
-.ts.mu{background:hsl(45 85% 82%)}.ts.mu .tl2{color:hsl(36 80% 30%);font-weight:700}
+/* 耐性の色：軽減→激減→無効(100)→125以上 の順に青が濃くなる */
+.ts.ke{background:hsl(208 70% 93%)}.ts.ke .tl2{color:hsl(208 60% 38%)}
+.ts.ge{background:hsl(208 70% 80%)}.ts.ge .tl2{color:hsl(208 70% 26%);font-weight:700}
+.ts.mu{background:hsl(212 62% 52%);color:#fff}.ts.mu .tl2,.ts.mu .tn{color:#fff;font-weight:700}
+.ts.mx{background:hsl(218 68% 30%);color:#fff}.ts.mx .tl2,.ts.mx .tn{color:#fff;font-weight:700}
+.ts.mu .sb,.ts.mx .sb{color:hsl(210 60% 90%)}.ts.mu .sb i.up,.ts.mx .sb i.up{color:#fff}
 .ts.ja{background:hsl(352 70% 92%)}.ts.ja .tl2{color:hsl(352 65% 42%);font-weight:700}
 .tsg.sim{grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));margin-bottom:8px}
 .ts .sb{grid-column:1/-1;font-size:.86em;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -1578,7 +1581,7 @@ function trRows(list){
   return list.map(([n,lv])=>`<tr><td class="n"><a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a></td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
 }
 const TS_L=["火","水","風","地","爆発","氷結","電撃","光","闇","弱体化","幻惑","封じ","MP吸収","混乱","眠り","マヒ","休み","毒","即死"];
-const tsLv=v=>v>100?["回復","mu"]:v>=100?["無効","mu"]:v>=50?["激減","ge"]:v>0?["軽減","ke"]:v<0?["弱点","ja"]:["普通","fu"];
+const tsLv=v=>v>100?["回復","mx"]:v>=100?["無効","mu"]:v>=50?["激減","ge"]:v>0?["軽減","ke"]:v<0?["弱点","ja"]:["普通","fu"];
 function tsGrid(t,no){
   if(!t)return `<div class="blk"><span class="sec">耐性</span><div class="mm">耐性はまだ未登録です</div></div>`;
   const cell=i=>{if(t[i]==null)return `<div class="ts fu"><span class="tn">${TS_L[i]}</span><span class="tl2">未登録</span><b>-</b></div>`;const[l,c]=tsLv(t[i]);return `<div class="ts ${c}"><span class="tn">${TS_L[i]}</span><span class="tl2">${l}</span><b>${t[i]}</b></div>`};
@@ -2469,7 +2472,7 @@ const SIM={
   SK_SLOTS:3,                          // スキルの数
   AC_MAX:0,                            // アクセに付けられるガード小の数（0＝制限なし）
   /* 段階のしきい値 [この値以上, 表示, 色]。4つめが1のものは属性（火〜闇）だけ。状態異常は100以上がすべて「無効」 */
-  TH:[[125,"回復","mu",1],[100,"無効","mu"],[50,"激減","ge"],[25,"軽減","ke"],[0,"普通","fu"],[-Infinity,"弱点","ja"]]
+  TH:[[125,"回復","mx",1],[125,"無効","mx"],[100,"無効","mu"],[50,"激減","ge"],[25,"軽減","ke"],[0,"普通","fu"],[-Infinity,"弱点","ja"]]
 };
 /* ガード名 → 耐性の並び（TS_L）の番号 */
 const GK={"火":0,"水":1,"風":2,"地":3,"爆発":4,"氷結":5,"電撃":6,"光":7,"闇":8,"弱体化":9,"幻惑":10,"封じ":11,"MP吸収":12,
