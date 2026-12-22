@@ -266,6 +266,9 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .stc .sb em{font-style:normal;margin-left:4px;opacity:.8}
 .stc.ngc{outline:2.5px solid var(--hi);outline-offset:-1px}
 .pts .okc{color:var(--radar);font-weight:700}
+.strw{max-width:340px;margin:4px auto 8px;text-align:center}
+.strad{width:100%;height:auto;display:block}
+.radar .bs{fill:none;stroke:var(--mute);stroke-width:1.6;stroke-dasharray:4 3;stroke-linejoin:round}
 .pts.sm{flex-direction:column;gap:2px;margin:0 0 6px}
 .pts .ng{color:var(--hi)}
 .simr .badge{display:inline-block;margin-left:8px;font-size:.72em;font-weight:700;color:var(--sheet);background:var(--hi);border-radius:6px;padding:1px 6px;vertical-align:2px}
@@ -1602,7 +1605,7 @@ const tsLv=v=>v>100?["回復","mx"]:v>=100?["無効","mu"]:v>=50?["激減","ge"]
 function tsGrid(t,no){
   if(!t)return `<div class="blk"><span class="sec">耐性</span><div class="mm">耐性はまだ未登録です</div></div>`;
   const cell=i=>{if(t[i]==null)return `<div class="ts fu"><span class="tn">${TS_L[i]}</span><span class="tl2">未登録</span><b>-</b></div>`;const[l,c]=tsLv(t[i]);return `<div class="ts ${c}"><span class="tn">${TS_L[i]}</span><span class="tl2">${l}</span><b>${t[i]}</b></div>`};
-  return `<div class="blk"><span class="sec">耐性${no?`<a class="tl smg" href="#" data-simgo="${no}">シミュで試す</a>`:""}</span><div class="tsg">${[...Array(9).keys()].map(cell).join("")}</div><div class="tsg">${[9,10,11,12].map(cell).join("")}</div><div class="tsg">${[13,14,15,16,17,18].map(cell).join("")}</div></div>`;
+  return `<div class="blk"><span class="sec">耐性${no&&M.some(x=>x.no===no&&x.bs)?`<a class="tl smg" href="#" data-simgo="${no}">シミュで試す</a>`:""}</span><div class="tsg">${[...Array(9).keys()].map(cell).join("")}</div><div class="tsg">${[9,10,11,12].map(cell).join("")}</div><div class="tsg">${[13,14,15,16,17,18].map(cell).join("")}</div></div>`;
 }
 function svList(m){
   const L=m.sv||SK[m.sk[0]];if(!L)return"";
@@ -2498,12 +2501,12 @@ const SIM={
   /* アクセサリー本体で上がる能力 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ] */
   ACB:[["力のかんむり++",[0,0,100,0,0,0]],["素早さのかんむり++",[0,0,0,0,100,0]],["命のゆびわ",[10,0,0,0,0,0]],["命のゆびわ+",[25,0,0,0,0,0]]]
 };
-/* 手持ちの個体（no ごと）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
+/* 手持ちの個体（no ごと）。sk は登録時のスキル（生まれつきのスキルは入れない）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
 const SIM_MY={
   36:{sz:"L",sei:"ゆうかん",acb:"力のかんむり++",pv:70,fp:["物質","？？？"],fg:["ドラゴン","物質","？？？","悪魔"],
-      sk:["武芸百般","攻撃力アップ4","剣闘士"],sp:["爆風ガードSP"],cur:[1778,641,1229,783,600,527]},
+      sk:["攻撃力アップ4","剣闘士"],sp:["爆風ガードSP"],cur:[1778,641,1229,783,600,527]},
   113:{sz:"L",sei:"ちょとつもうしん",acb:"素早さのかんむり++",pv:70,fp:["物質","ゾンビ"],fg:["物質","魔獣","スライム","ゾンビ"],
-      sk:["サージタウス","すばやさアップ4","邪竜軍王ガリンガ"],sp:["爆風ガードSP"],cur:[1520,392,502,342,1100,325]}
+      sk:["すばやさアップ4","邪竜軍王ガリンガ"],sp:["爆風ガードSP"],cur:[1520,392,502,342,1100,325]}
 };
 /* ガード名 → 耐性の並び（TS_L）の番号 */
 const GK={"火":0,"水":1,"風":2,"地":3,"爆発":4,"氷結":5,"電撃":6,"光":7,"闇":8,"弱体化":9,"幻惑":10,"封じ":11,"MP吸収":12,
@@ -2525,7 +2528,7 @@ function simMy(m){const s=st.sim,y=SIM_MY[m.no];if(!y)return;
   s.sk=[...y.sk];while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");}
 function simSt(){
   let s=st.sim;
-  if(!s||typeof s!=="object"||!M.some(m=>m.no===s.no)){const m=M.find(x=>x.ts)||M[0];
+  if(!s||typeof s!=="object"||!M.some(m=>m.no===s.no&&m.bs)){const m=M.find(x=>x.bs)||M[0];
     s=st.sim={no:m.no,sz:"S",sk:[],sp:[],ac:[],br:0};while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");simSet(m)}
   if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>Array.isArray(x)?x[0]||"":x||"");while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
   if(!Array.isArray(s.sp))s.sp=[];
@@ -2584,6 +2587,26 @@ function simStat(){
   const my=y&&s.sz===y.sz&&s.sei===y.sei&&s.acb===y.acb&&pv===y.pv&&s.fp.join()===y.fp.join()&&eq(s.fg,y.fg)&&eq(s.sk,y.sk)&&eq(s.sp,y.sp)?y.cur:null;
   return{m,s,an,act:aN/aD,pv,pts,base,fam,sei,sk,ab,fin,src,my};
 }
+/* ステータスの六角形グラフ：素（サイズ・行動回数込み）を点線、最終値を緑で重ねる */
+function stRadar(t){
+  const W=240,H=252,R=78,cx=W/2,cy=H/2-2,FS=15;
+  const mx=Math.ceil(Math.max(...t.fin,...t.base)/250)*250;
+  const pt=(i,f)=>{const a=(-90+60*i)*Math.PI/180;return[cx+Math.cos(a)*R*f,cy+Math.sin(a)*R*f]};
+  const P=a=>a.map(n=>n.toFixed(1)).join(",");
+  const poly=f=>[0,1,2,3,4,5].map(i=>P(pt(i,f))).join(" ");
+  const shape=v=>ORDER.map((k,i)=>P(pt(i,Math.max(.03,v[k]/mx)))).join(" ");
+  let s=`<svg class="radar strad" viewBox="0 0 ${W} ${H}" role="img" aria-label="ステータス：${GR_L.map((l,i)=>l+t.fin[i]).join("、")}">`;
+  s+=`<polygon class="frame" points="${poly(1)}"/>`;
+  [.25,.5,.75].forEach(f=>s+=`<polygon class="gl" points="${poly(f)}"/>`);
+  for(let i=0;i<6;i++)s+=`<line class="gl" x1="${cx}" y1="${cy}" x2="${pt(i,1)[0].toFixed(1)}" y2="${pt(i,1)[1].toFixed(1)}"/>`;
+  s+=`<polygon class="area" points="${shape(t.fin)}"/><polygon class="bs" points="${shape(t.base)}"/>`;
+  ORDER.forEach((k,i)=>{const[lx,ly]=pt(i,1.24);
+    s+=`<text class="lb" x="${lx.toFixed(1)}" y="${(ly-2).toFixed(1)}" font-size="${FS-2}" text-anchor="middle">${GR_L[k]}</text>`;
+    s+=`<text class="vl" x="${lx.toFixed(1)}" y="${(ly+FS-1).toFixed(1)}" font-size="${FS}" text-anchor="middle">${t.fin[k]}</text>`});
+  s+=`<text class="tl" x="${cx}" y="${cy-5}" font-size="11" text-anchor="middle">合計</text>`;
+  s+=`<text class="tv" x="${cx}" y="${cy+13}" font-size="${FS}" text-anchor="middle">${sum(t.fin)}</text>`;
+  return `<div class="strw">${s}</svg><p class="note">外枠＝${mx}。緑が最終値、点線が素（系統・性格・スキル・アクセなし）。</p></div>`;
+}
 function simStatBox(t){
   if(!t)return `<div class="box"><h2>ステータス</h2><p class="note">このモンスターはステータスの基礎値がまだ未登録です（いまはSキラーマシン・サージタウスのみ）</p></div>`;
   const sg=v=>v?`<i class="${v>0?"up":"dn"}">${v>0?"＋":"－"}${Math.abs(v)}</i>`:"";
@@ -2598,7 +2621,7 @@ ${t.my?`<span class="sb">実測${t.my[i]}${ok?" ✓":""}</span>`:""}</div>`};
     t.src.map(([k,n,a])=>`<tr><td class="r">${k}</td><td class="r wrap">${esc(n)}</td><td class="r wrap">${a.map((v,i)=>v?`${GR_L[i]}<b class="${v>0?"up":"dn"}">${v>0?"＋":"－"}${Math.abs(v)}</b>`:"").filter(Boolean).join("・")}</td></tr>`).join("")}</tbody></table>`:"";
   return `<div class="box simr"><h2>${esc(t.m.nm)}（${esc(t.s.sz)}）のステータス${t.s.sz==="S"?'<span class="badge">Sは仮</span>':""}</h2>
 ${t.my?`<p class="pts sm"><span class="${allOk?"okc":"ng"}">${allOk?"手持ちの個体の実測値と1の位まで一致":"手持ちの個体の実測値とズレがあります（赤い枠）"}</span></p>`:""}
-<div class="stg">${ST_L.map(cell).join("")}</div>
+${stRadar(t)}<div class="stg">${ST_L.map(cell).join("")}</div>
 <p class="note">大きい数字が上限まで育てた時のステータス。「素」はサイズ（${esc(t.s.sz)}）と行動回数（${t.an?esc(t.an)+" ×"+t.act:"補正なし"}）を掛けた値、系統はプラス値＋${t.pv}でのボーナスです。</p>
 ${tbl}</div>`;
 }
@@ -2624,7 +2647,7 @@ ${r.br?`<span class="ng">ブレイク大で無効が崩れる：<b>${nm(drop)}</
 function simPage(){
   const s=simSt(),m=M.find(x=>x.no===s.no);
   const zk=x=>x.zk?String(x.zk).padStart(3,"0"):"？？？";
-  const ms=[...M].sort((a,b)=>(a.zk||9999)-(b.zk||9999)||a.no-b.no);
+  const ms=M.filter(x=>x.bs).sort((a,b)=>(a.zk||9999)-(b.zk||9999)||a.no-b.no);
   const gr=[...RANKS.filter(r=>ms.some(x=>x.rk===r))];ms.forEach(x=>{if(!gr.includes(x.rk))gr.push(x.rk)});
   const mOpt=gr.map(r=>`<optgroup label="ランク${esc(r)}">${ms.filter(x=>x.rk===r).map(x=>`<option value="${x.no}"${x.no===s.no?" selected":""}>No.${zk(x)} ${esc(x.nm)}（${esc(x.sz)}）${x.ts?"":"・耐性未登録"}</option>`).join("")}</optgroup>`).join("");
   const gl=n=>(SK[n]||[]).filter(([t])=>gParse(t)).map(([t])=>t.replace(/ガード大$/,"")).join("・");
