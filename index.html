@@ -2497,12 +2497,13 @@ const SIM={
   SZM:{L:[[3,2],[3,2],[11,10],[11,10],[11,10],[11,10]],   // Lサイズ：HP・MPは1.5倍、ほかは1.1倍
        S:[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1]]},           // Sサイズ：未確認のため1倍で仮計算
   ACT:{"1〜2回行動":[9,10],"2〜3回行動":[7,10]},          // 行動回数の特性ごとの倍率（無い時は1倍）
-  /* アクセサリー本体で上がる能力 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ] */
+  /* アクセサリー本体（かんむりのみ）で上がる能力 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ] */
   /* 六角形グラフの目盛り：能力ごとの外枠の値 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ]。
      ゲームの六角形は能力ごとに目盛りが違い、小さい値ほど大きめに出る（平方根の目盛り）ので、それに合わせている。
      値はゲームのスクショから目測で合わせた仮の値 */
   RAD:[2500,1000,1200,1200,1200,1200],
-  ACB:[["力のかんむり++",[0,0,100,0,0,0]],["素早さのかんむり++",[0,0,0,0,100,0]],["命のゆびわ",[10,0,0,0,0,0]],["命のゆびわ+",[25,0,0,0,0,0]]]
+  ACB:[["命のかんむり",[100,0,0,0,0,0]],["不思議のかんむり",[0,100,0,0,0,0]],["力のかんむり++",[0,0,100,0,0,0]],["守りのかんむり",[0,0,0,100,0,0]],
+       ["素早さのかんむり++",[0,0,0,0,100,0]],["賢さのかんむり",[0,0,0,0,0,100]],["力と素早さのかんむり",[0,0,60,0,60,0]],["命と素早さのかんむり",[60,0,0,0,60,0]]]
 };
 /* 手持ちの個体（no ごと）。sk は登録時のスキル（生まれつきのスキルは入れない）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
 const SIM_MY={
@@ -2536,10 +2537,10 @@ function simSt(){
   if(!s||typeof s!=="object"||!M.some(m=>m.no===s.no&&m.bs)){const m=M.find(x=>x.bs)||M[0];
     s=st.sim={no:m.no,sz:"S",sk:[],sp:[],ac:[],br:0};while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");simSet(m)}
   if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>skNorm(Array.isArray(x)?x[0]||"":x||""));while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
-  if(!Array.isArray(s.sp))s.sp=[];
+  if(!Array.isArray(s.sp))s.sp=[];s.sp=s.sp.filter(n=>SK[n]&&isSP(n)).slice(0,1);s.br=0;
   s.ac=[];
   if(!SEI.some(x=>x[0]===s.sei))s.sei="まじめ";
-  if(typeof s.acb!=="string")s.acb="";
+  if(typeof s.acb!=="string"||!SIM.ACB.some(x=>x[0]===s.acb))s.acb="";
   if(!Array.isArray(s.fp)||s.fp.length!==2)s.fp=["",""];
   if(!Array.isArray(s.fg)||s.fg.length!==4)s.fg=["","","",""];
   if(s.pv==null||isNaN(+s.pv)){const m=M.find(x=>x.no===s.no);s.pv=pvMax(m)}
@@ -2609,7 +2610,7 @@ function stRadar(t){
     s+=`<text class="vl" x="${lx.toFixed(1)}" y="${(ly+FS-1).toFixed(1)}" font-size="${FS}" text-anchor="middle">${t.fin[k]}</text>`});
   s+=`<text class="tl" x="${cx}" y="${cy-5}" font-size="11" text-anchor="middle">合計</text>`;
   s+=`<text class="tv" x="${cx}" y="${cy+13}" font-size="${FS}" text-anchor="middle">${sum(t.fin)}</text>`;
-  return `<div class="strw">${s}</svg><p class="note">ゲームの六角形と同じく、目盛りは能力ごとに違います（外枠：${GR_L.map((l,i)=>l+SIM.RAD[i]).join("・")}）。緑が最終値、点線が素（系統・性格・スキル・アクセなし）。</p></div>`;
+  return `<div class="strw">${s}</svg></div>`;
 }
 function simStatBox(t){
   if(!t)return `<div class="box"><h2>ステータス</h2><p class="note">このモンスターはステータスの基礎値がまだ未登録です（いまはSキラーマシン・サージタウスのみ）</p></div>`;
@@ -2669,8 +2670,7 @@ function simPage(){
 <span class="lb">サイズ</span><div class="sl sorter">${["S","L"].map(z=>`<button data-sm="sz" data-v="${z}" aria-pressed="${s.sz===z}">${z}</button>`).join("")}<span class="note">図鑑の登録は${esc(m.sz)}サイズ</span></div>
 </div>
 ${s.sk.map((x,i)=>skSel(i,x)).join("")}
-<div class="acw"><span class="lb">ガードSP${s.sp.length?`<b> ${s.sp.length}個</b>`:""}</span>
-<div class="sorter">${sps().map(n=>`<button data-sm="sp" data-v="${esc(n)}" aria-pressed="${s.sp.includes(n)}" title="${esc(gl(n))}">${esc(n.replace(/ガードSP$/,""))}<small>${esc(gl(n))}</small>${stTxt(skSt(n))?`<small>${esc(stTxt(skSt(n)))}</small>`:""}</button>`).join("")}</div></div>
+<div class="slot"><span class="lb">ガードSP</span><select data-smsel="sp" aria-label="ガードSP"><option value="">なし</option>${sps().map(n=>{const d=[gl(n),stTxt(skSt(n))].filter(Boolean).join("／");return `<option value="${esc(n)}"${s.sp[0]===n?" selected":""}>${esc(n)}${d?`（${esc(d)}）`:""}</option>`}).join("")}</select></div>
 <span class="sec stsec">ステータス用</span>
 <div class="slot"><span class="lb">性格</span><select data-smsel="sei" aria-label="性格">${SEI.map(([n,v])=>`<option${n===s.sei?" selected":""}>${n}</option>`).join("")}</select></div>
 <div class="slot"><span class="lb">アクセ本体</span><select data-smsel="acb" aria-label="アクセサリー本体"><option value="">なし</option>${SIM.ACB.map(([n,a])=>`<option value="${esc(n)}"${n===s.acb?" selected":""}>${esc(n)}（${esc(stTxt(a))}）</option>`).join("")}</select></div>
@@ -2679,7 +2679,7 @@ ${s.sk.map((x,i)=>skSel(i,x)).join("")}
 <span class="lb">両親</span><span class="sl">${[0,1].map(i=>`<select data-smsel="fp" data-i="${i}" aria-label="親${i+1}の系統">${kopt(s.fp[i])}</select>`).join("")}</span>
 <span class="lb">祖父母</span><span class="sl">${[0,1,2,3].map(i=>`<select data-smsel="fg" data-i="${i}" aria-label="祖父母${i+1}の系統">${kopt(s.fg[i])}</select>`).join("")}</span>
 </div>
-<div class="sorter tg2"><button data-sm="br" aria-pressed="${!!s.br}">敵のブレイク大あり（全項目 －${SIM.BREAK}）</button>${SIM_MY[m.no]?`<button data-sm="my">手持ちの個体を読み込む</button>`:""}<button data-sm="reset">リセット</button></div>
+<div class="sorter tg2">${SIM_MY[m.no]?`<button data-sm="my">手持ちの個体を読み込む</button>`:""}<button data-sm="reset">リセット</button></div>
 </div>`;
   const stb=simStatBox(simStat());
   if(r.none)return cond+stb+`<div class="box"><h2>耐性</h2><p class="note">このモンスターは耐性がまだ未登録です</p></div>`;
@@ -2747,8 +2747,7 @@ if(navigator.standalone||matchMedia("(display-mode: standalone)").matches){
 
 document.addEventListener("click",e=>{
   const sm=e.target.closest("[data-sm]");if(sm){const s=simSt(),k=sm.dataset.sm,v=sm.dataset.v;
-    if(k==="sz")s.sz=v;else if(k==="br")s.br=s.br?0:1;
-    else if(k==="sp"){const j=s.sp.indexOf(v);if(j>=0)s.sp.splice(j,1);else s.sp.push(v)}
+    if(k==="sz")s.sz=v;
     else if(k==="reset"){s.sk=s.sk.map(()=>"");s.sp=[];s.ac=[];s.br=0;simFam(s);simSet(M.find(x=>x.no===s.no))}
     else if(k==="my")simMy(M.find(x=>x.no===s.no));
     save();simDraw();return}
@@ -2779,6 +2778,7 @@ document.addEventListener("change",e=>{
   const t=e.target,k=t.dataset.smsel;if(!k)return;const s=simSt();
   if(k==="mon")simSet(M.find(x=>x.no===+t.value));
   else if(k==="sk")s.sk[+t.dataset.i]=t.value;
+  else if(k==="sp")s.sp=t.value?[t.value]:[];
   else if(k==="sei"||k==="acb"||k==="pv")s[k]=t.value;
   else if(k==="fp"||k==="fg")s[k][+t.dataset.i]=t.value;
   save();simDraw();
