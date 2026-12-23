@@ -2499,6 +2499,10 @@ const SIM={
        S:[[1,1],[1,1],[1,1],[1,1],[1,1],[1,1]]},           // Sサイズ：未確認のため1倍で仮計算
   ACT:{"1〜2回行動":[9,10],"2〜3回行動":[7,10]},          // 行動回数の特性ごとの倍率（無い時は1倍）
   /* アクセサリー本体で上がる能力 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ] */
+  /* 六角形グラフの目盛り：能力ごとの外枠の値 [HP, MP, 攻撃力, 守備力, すばやさ, かしこさ]。
+     ゲームの六角形は能力ごとに目盛りが違い、小さい値ほど大きめに出る（平方根の目盛り）ので、それに合わせている。
+     値はゲームのスクショから目測で合わせた仮の値 */
+  RAD:[2500,1000,1200,1200,1200,1200],
   ACB:[["力のかんむり++",[0,0,100,0,0,0]],["素早さのかんむり++",[0,0,0,0,100,0]],["命のゆびわ",[10,0,0,0,0,0]],["命のゆびわ+",[25,0,0,0,0,0]]]
 };
 /* 手持ちの個体（no ごと）。sk は登録時のスキル（生まれつきのスキルは入れない）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
@@ -2587,14 +2591,14 @@ function simStat(){
   const my=y&&s.sz===y.sz&&s.sei===y.sei&&s.acb===y.acb&&pv===y.pv&&s.fp.join()===y.fp.join()&&eq(s.fg,y.fg)&&eq(s.sk,y.sk)&&eq(s.sp,y.sp)?y.cur:null;
   return{m,s,an,act:aN/aD,pv,pts,base,fam,sei,sk,ab,fin,src,my};
 }
-/* ステータスの六角形グラフ：素（サイズ・行動回数込み）を点線、最終値を緑で重ねる */
+/* ステータスの六角形グラフ：ゲームと同じく能力ごとの目盛り（SIM.RAD、平方根）。素を点線、最終値を緑で重ねる */
 function stRadar(t){
   const W=240,H=252,R=78,cx=W/2,cy=H/2-2,FS=15;
-  const mx=Math.ceil(Math.max(...t.fin,...t.base)/250)*250;
+  const rf=(v,k)=>Math.min(1,Math.sqrt(Math.max(0,v)/SIM.RAD[k]));
   const pt=(i,f)=>{const a=(-90+60*i)*Math.PI/180;return[cx+Math.cos(a)*R*f,cy+Math.sin(a)*R*f]};
   const P=a=>a.map(n=>n.toFixed(1)).join(",");
   const poly=f=>[0,1,2,3,4,5].map(i=>P(pt(i,f))).join(" ");
-  const shape=v=>ORDER.map((k,i)=>P(pt(i,Math.max(.03,v[k]/mx)))).join(" ");
+  const shape=v=>ORDER.map((k,i)=>P(pt(i,Math.max(.03,rf(v[k],k))))).join(" ");
   let s=`<svg class="radar strad" viewBox="0 0 ${W} ${H}" role="img" aria-label="ステータス：${GR_L.map((l,i)=>l+t.fin[i]).join("、")}">`;
   s+=`<polygon class="frame" points="${poly(1)}"/>`;
   [.25,.5,.75].forEach(f=>s+=`<polygon class="gl" points="${poly(f)}"/>`);
@@ -2605,7 +2609,7 @@ function stRadar(t){
     s+=`<text class="vl" x="${lx.toFixed(1)}" y="${(ly+FS-1).toFixed(1)}" font-size="${FS}" text-anchor="middle">${t.fin[k]}</text>`});
   s+=`<text class="tl" x="${cx}" y="${cy-5}" font-size="11" text-anchor="middle">合計</text>`;
   s+=`<text class="tv" x="${cx}" y="${cy+13}" font-size="${FS}" text-anchor="middle">${sum(t.fin)}</text>`;
-  return `<div class="strw">${s}</svg><p class="note">外枠＝${mx}。緑が最終値、点線が素（系統・性格・スキル・アクセなし）。</p></div>`;
+  return `<div class="strw">${s}</svg><p class="note">ゲームの六角形と同じく、目盛りは能力ごとに違います（外枠：${GR_L.map((l,i)=>l+SIM.RAD[i]).join("・")}）。緑が最終値、点線が素（系統・性格・スキル・アクセなし）。</p></div>`;
 }
 function simStatBox(t){
   if(!t)return `<div class="box"><h2>ステータス</h2><p class="note">このモンスターはステータスの基礎値がまだ未登録です（いまはSキラーマシン・サージタウスのみ）</p></div>`;
