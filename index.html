@@ -2525,7 +2525,10 @@ let SPS=null;
 const sps=()=>SPS||(SPS=Object.keys(SK).filter(isSP).sort((a,b)=>a.localeCompare(b,"ja")));
 const ACG=()=>AC.filter(a=>gParse(a[1])).map(a=>a[1]).sort((x,y)=>gParse(x)[0]-gParse(y)[0]);
 const pvMax=m=>(PV.find(([r])=>r===m.rk)||[0,0])[1];
-function simSet(m){const s=st.sim;s.no=m.no;s.sz=m.sz==="L"?"L":"S";s.sk[0]=m.sk[0]||"";s.pv=pvMax(m);}
+/* 耐性もステータスも上がらないスキルは選べない（「アップなし」＝ "-" にまとめる） */
+const skUp=n=>!!SK[n]&&SK[n].some(([t])=>gParse(t)||stParse(t));
+const skNorm=n=>!n||n==="-"?n||"":skUp(n)?n:"-";
+function simSet(m){const s=st.sim;s.no=m.no;s.sz=m.sz==="L"?"L":"S";s.sk[0]=skNorm(m.sk[0]||"");s.pv=pvMax(m);}
 function simFam(s){s.sei="まじめ";s.acb="";s.fp=["",""];s.fg=["","","",""];}
 function simMy(m){const s=st.sim,y=SIM_MY[m.no];if(!y)return;
   s.no=m.no;s.sz=y.sz;s.sei=y.sei;s.acb=y.acb;s.pv=y.pv;s.fp=[...y.fp];s.fg=[...y.fg];s.sp=[...y.sp];
@@ -2534,7 +2537,7 @@ function simSt(){
   let s=st.sim;
   if(!s||typeof s!=="object"||!M.some(m=>m.no===s.no&&m.bs)){const m=M.find(x=>x.bs)||M[0];
     s=st.sim={no:m.no,sz:"S",sk:[],sp:[],ac:[],br:0};while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");simSet(m)}
-  if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>Array.isArray(x)?x[0]||"":x||"");while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
+  if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>skNorm(Array.isArray(x)?x[0]||"":x||""));while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
   if(!Array.isArray(s.sp))s.sp=[];
   if(!Array.isArray(s.ac))s.ac=[];
   if(!SEI.some(x=>x[0]===s.sei))s.sei="まじめ";
@@ -2587,7 +2590,7 @@ function simStat(){
   if(sei.some(Boolean))src.unshift(["性格",s.sei,sei]);
   const fin=base.map((v,i)=>v+fam[i]+sei[i]+sk[i]+ab[i]);
   /* 手持ちの個体と同じ条件なら、実測値と比べる */
-  const y=SIM_MY[m.no],eq=(a,b)=>JSON.stringify([...a].filter(Boolean).sort())===JSON.stringify([...b].filter(Boolean).sort());
+  const y=SIM_MY[m.no],eq=(a,b)=>{const f=L=>JSON.stringify(L.filter(x=>x&&x!=="-").sort());return f([...a])===f([...b])};
   const my=y&&s.sz===y.sz&&s.sei===y.sei&&s.acb===y.acb&&pv===y.pv&&s.fp.join()===y.fp.join()&&eq(s.fg,y.fg)&&eq(s.sk,y.sk)&&eq(s.sp,y.sp)?y.cur:null;
   return{m,s,an,act:aN/aD,pv,pts,base,fam,sei,sk,ab,fin,src,my};
 }
@@ -2656,12 +2659,11 @@ function simPage(){
   const mOpt=gr.map(r=>`<optgroup label="ランク${esc(r)}">${ms.filter(x=>x.rk===r).map(x=>`<option value="${x.no}"${x.no===s.no?" selected":""}>No.${zk(x)} ${esc(x.nm)}（${esc(x.sz)}）${x.ts?"":"・耐性未登録"}</option>`).join("")}</optgroup>`).join("");
   const gl=n=>(SK[n]||[]).filter(([t])=>gParse(t)).map(([t])=>t.replace(/ガード大$/,"")).join("・");
   const skSel=(i,n)=>{
-    const own=m.sk.filter(x=>SK[x]),oth=gsk().filter(x=>!own.includes(x));
-    const all=Object.keys(SK).filter(x=>!isSP(x)&&!own.includes(x)&&!oth.includes(x)).sort((a,b)=>a.localeCompare(b,"ja"));
-    const stk=all.filter(x=>skSt(x).some(Boolean)),etc=all.filter(x=>!stk.includes(x));
+    const own=m.sk.filter(skUp),oth=gsk().filter(x=>!own.includes(x));
+    const stk=Object.keys(SK).filter(x=>!isSP(x)&&!own.includes(x)&&!oth.includes(x)&&skUp(x)).sort((a,b)=>a.localeCompare(b,"ja"));
     const o=x=>{const d=[gl(x),stTxt(skSt(x))].filter(Boolean).join("／");return `<option value="${esc(x)}"${x===n?" selected":""}>${esc(x)}${d?`（${esc(d)}）`:""}</option>`};
-    const cur=n&&!SK[n]?o(n):"";
-    return `<div class="slot"><span class="lb">スキル${i+1}</span><select data-smsel="sk" data-i="${i}" aria-label="スキル${i+1}"><option value="">なし</option>${cur}${own.length?`<optgroup label="このモンスターのスキル">${own.map(o).join("")}</optgroup>`:""}<optgroup label="ガードを覚えるスキル">${oth.map(o).join("")}</optgroup><optgroup label="ステータスが上がるスキル">${stk.map(o).join("")}</optgroup><optgroup label="そのほかのスキル">${etc.map(o).join("")}</optgroup></select></div>`};
+    const cur="";
+    return `<div class="slot"><span class="lb">スキル${i+1}</span><select data-smsel="sk" data-i="${i}" aria-label="スキル${i+1}"><option value="">なし</option><option value="-"${n==="-"?" selected":""}>アップなし（耐性・ステータスが上がらないスキル）</option>${cur}${own.length?`<optgroup label="このモンスターのスキル">${own.map(o).join("")}</optgroup>`:""}<optgroup label="ガードを覚えるスキル">${oth.map(o).join("")}</optgroup><optgroup label="ステータスが上がるスキル">${stk.map(o).join("")}</optgroup></select></div>`};
   const acs=ACG();
   const kopt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
   const r=simCalc();
