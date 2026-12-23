@@ -256,6 +256,25 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .calc.sim .stsec{display:block;margin:14px 0 6px;padding-top:10px;border-top:1px dashed var(--line)}
 .calc.sim .fam input{width:5em}
 .calc.sim .fam .sl .note{margin-left:8px}
+/* 結果パネル（画面の下に張り付く） */
+.dock{position:sticky;bottom:6px;z-index:5;margin:12px -2px 0;padding:6px 8px 8px;background:var(--sheet);border:1px solid var(--line);border-radius:12px 12px 10px 10px;box-shadow:0 -4px 14px hsla(40,20%,20%,.16)}
+.dk-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 0 4px;color:var(--ink);text-align:left;font:inherit;font-size:var(--fs-s)}
+.dk-h .dk-c{flex:1;min-width:0;color:var(--mute);font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-h .dk-a{color:var(--mute)}
+.dk-sg{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.dk-s{position:relative;display:flex;flex-direction:column;align-items:center;padding:2px 0;border-radius:7px;background:var(--tint);line-height:1.15}
+.dk-s span{font-size:.72rem;color:var(--mute);font-weight:700}
+.dk-s b{font-size:.98rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+.dk-tg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:4px}
+.dk-t{position:relative;display:flex;flex-direction:column;align-items:center;padding:1px 0;line-height:1.1;font-size:inherit;gap:0}
+.dk-t span{font-size:.7rem;font-weight:700}
+.dk-t b{font-size:.84rem}
+.dk-s i,.dk-t i{position:absolute;top:-7px;right:-3px;font-style:normal;font-size:.62rem;font-weight:700;color:#fff;background:var(--hi);border-radius:99px;padding:0 4px;line-height:1.35}
+.dk-s i.dn,.dk-t i.dn{background:var(--lo)}
+.dk-s.chg,.dk-t.chg{outline:2px solid var(--hi);outline-offset:-1px;animation:dkf 1.2s ease-out}
+.dk-s.chg.cd,.dk-t.chg.cd{outline-color:var(--lo)}
+@keyframes dkf{0%{box-shadow:0 0 0 4px hsla(352,70%,46%,.45)}100%{box-shadow:0 0 0 0 hsla(352,70%,46%,0)}}
+@media (prefers-reduced-motion:reduce){.dk-s.chg,.dk-t.chg{animation:none}}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.4em,1fr));gap:6px;margin:4px 0 8px}
 .stc{display:flex;flex-direction:column;padding:5px 8px;border-radius:8px;background:var(--tint);font-size:var(--fs-s);line-height:1.35}
 .stc .tn{font-weight:700}
@@ -2505,12 +2524,12 @@ const SIM={
   ACB:[["命のかんむり",[100,0,0,0,0,0]],["不思議のかんむり",[0,100,0,0,0,0]],["力のかんむり++",[0,0,100,0,0,0]],["守りのかんむり",[0,0,0,100,0,0]],
        ["素早さのかんむり++",[0,0,0,0,100,0]],["賢さのかんむり",[0,0,0,0,0,100]],["力と素早さのかんむり",[0,0,60,0,60,0]],["命と素早さのかんむり",[60,0,0,0,60,0]]]
 };
-/* 手持ちの個体（no ごと）。sk は登録時のスキル（生まれつきのスキルは入れない）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
+/* 手持ちの個体（no ごと）。sk は登録時のスキル（生まれつきのスキルは入れない。ガードSPもスキル枠に入れる）。cur はゲームのステータス画面の実測値。計算と1の位まで一致するかの確認に使う */
 const SIM_MY={
   36:{sz:"L",sei:"ゆうかん",acb:"力のかんむり++",pv:70,fp:["物質","？？？"],fg:["ドラゴン","物質","？？？","悪魔"],
-      sk:["攻撃力アップ4","剣闘士"],sp:["爆風ガードSP"],cur:[1778,641,1229,783,600,527]},
+      sk:["攻撃力アップ4","剣闘士","爆風ガードSP"],sp:[],cur:[1778,641,1229,783,600,527]},
   113:{sz:"L",sei:"ちょとつもうしん",acb:"素早さのかんむり++",pv:70,fp:["物質","ゾンビ"],fg:["物質","魔獣","スライム","ゾンビ"],
-      sk:["すばやさアップ4","邪竜軍王ガリンガ"],sp:["爆風ガードSP"],cur:[1520,392,502,342,1100,325]}
+      sk:["すばやさアップ4","邪竜軍王ガリンガ","爆風ガードSP"],sp:[],cur:[1520,392,502,342,1100,325]}
 };
 /* ガード名 → 耐性の並び（TS_L）の番号 */
 const GK={"火":0,"水":1,"風":2,"地":3,"爆発":4,"氷結":5,"電撃":6,"光":7,"闇":8,"弱体化":9,"幻惑":10,"封じ":11,"MP吸収":12,
@@ -2526,6 +2545,9 @@ const sps=()=>SPS||(SPS=Object.keys(SK).filter(isSP).sort((a,b)=>a.localeCompare
 const pvMax=m=>(PV.find(([r])=>r===m.rk)||[0,0])[1];
 /* 耐性もステータスも上がらないスキルは選べない（「アップなし」＝ "-" にまとめる） */
 const skUp=n=>!!SK[n]&&SK[n].some(([t])=>gParse(t)||stParse(t));
+/* スキルのアップの合計（ガードの上昇量＋ステータスの上昇量） */
+const skTot=n=>(SK[n]||[]).reduce((a,[t])=>{const g=gParse(t),x=stParse(t);return a+(g?g[1]:0)+(x?x[1]:0)},0);
+let SKL=null;
 const skNorm=n=>!n||n==="-"?n||"":skUp(n)?n:"-";
 function simSet(m){const s=st.sim;s.no=m.no;s.sz=m.sz==="L"?"L":"S";s.sk[0]=skNorm(m.sk[0]||"");s.pv=pvMax(m);}
 function simFam(s){s.sei="まじめ";s.acb="";s.fp=["",""];s.fg=["","","",""];}
@@ -2537,7 +2559,9 @@ function simSt(){
   if(!s||typeof s!=="object"||!M.some(m=>m.no===s.no&&m.bs)){const m=M.find(x=>x.bs)||M[0];
     s=st.sim={no:m.no,sz:"S",sk:[],sp:[],ac:[],br:0};while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");simSet(m)}
   if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>skNorm(Array.isArray(x)?x[0]||"":x||""));while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
-  if(!Array.isArray(s.sp))s.sp=[];s.sp=s.sp.filter(n=>SK[n]&&isSP(n)).slice(0,1);s.br=0;
+  /* ガードSPはスキル1〜3で選ぶ。前の保存にある sp は空いている枠へ移す */
+  if(Array.isArray(s.sp))s.sp.filter(n=>SK[n]&&!s.sk.includes(n)).forEach(n=>{const j=s.sk.findIndex(x=>!x);if(j>=0)s.sk[j]=n});
+  s.sp=[];s.br=0;
   s.ac=[];
   if(!SEI.some(x=>x[0]===s.sei))s.sei="まじめ";
   if(typeof s.acb!=="string"||!SIM.ACB.some(x=>x[0]===s.acb))s.acb="";
@@ -2556,7 +2580,7 @@ function simCalc(){
   if(d)put("サイズ",d>0?`Lサイズ（${m.sz}で登録）`:`Sサイズ（Lで登録）`,SIM.SIZE.idx.map(i=>[i,d*SIM.SIZE.v]));
   /* 特性（通常はいつも、Lサイズ特性はLの時だけ。解放Lvはすべて解放した前提） */
   [...m.tr,...(s.sz==="L"&&m.lt?m.lt:[])].forEach(([n])=>{const g=gParse(n);if(g)put("特性",n,[g])});
-  /* スキル（すべて全ポイント取得した前提。ガードSPはボタンで付け外し） */
+  /* スキル（すべて全ポイント取得した前提。ガードSPもスキル1〜3で選ぶ） */
   const seen=new Set();
   [...s.sk,...s.sp].forEach(n=>{if(!n||seen.has(n)||!SK[n])return;seen.add(n);
     const L=SK[n].map(([t])=>gParse(t)).filter(Boolean);
@@ -2649,6 +2673,28 @@ function simSum(r){
 ${near.length?`<span>${SIM.SAFE}まであと少し：<b>${near.join("・")}</b></span>`:""}
 ${r.br?`<span class="ng">ブレイク大で無効が崩れる：<b>${nm(drop)}</b></span>`:""}</div>`;
 }
+/* 画面の下に張り付く結果パネル：ステータス6つと耐性19個を小さく並べ、直前の変更で変わった所に増減を出す */
+const TS_S=["火","水","風","地","爆","氷","電","光","闇","弱","幻","封","吸","混","眠","マ","休","毒","即"];
+let SIM_PREV=null,SIM_FOLD=0;
+function simDock(r,t){
+  const s=st.sim,key=s.no+"/"+s.sz;
+  const now={key,st:t?t.fin:null,ts:r.none?null:r.fin};
+  /* 開け閉めだけの時は、ひとつ前の比較をそのまま出す */
+  if(SIM_FOLD&&SIM_PREV&&SIM_PREV.key===key&&SIM_PREV.was!==undefined){now.was=SIM_PREV.was}
+  else now.was=SIM_PREV&&SIM_PREV.key===key?{st:SIM_PREV.st,ts:SIM_PREV.ts}:null;
+  SIM_FOLD=0;
+  const pv=now.was;
+  const ch=[];
+  const dl=(a,b,i)=>a&&b?a[i]-b[i]:0;
+  const tag=d=>d?`<i class="${d>0?"up":"dn"}">${d>0?"+":"−"}${Math.abs(d)}</i>`:"";
+  const stc=t?ST_L.map((l,i)=>{const d=pv?dl(now.st,pv.st,i):0;if(d)ch.push(`${GR_L[i]}${d>0?"+":"−"}${Math.abs(d)}`);
+    return `<div class="dk-s${d?" chg"+(d<0?" cd":""):""}"><span>${GR_L[i]}</span><b>${t.fin[i]}</b>${tag(d)}</div>`}).join(""):"";
+  const tsc=r.none?"":r.fin.map((v,i)=>{const d=pv?dl(now.ts,pv.ts,i):0,[,c]=simLv(v,i);if(d)ch.push(`${TS_L[i]}${d>0?"+":"−"}${Math.abs(d)}`);
+    return `<div class="dk-t ts ${c}${d?" chg"+(d<0?" cd":""):""}" title="${TS_L[i]}"><span>${TS_S[i]}</span><b>${v}</b>${tag(d)}</div>`}).join("");
+  SIM_PREV=now;
+  const head=`<button class="dk-h" data-sm="fold" aria-expanded="${!s.fold}"><b>結果</b><span class="dk-c">${pv?(ch.length?"直前の変更："+ch.join("・"):"直前の変更：変化なし"):"条件を変えると、ここに増減が出ます"}</span><span class="dk-a">${s.fold?"▲":"▼"}</span></button>`;
+  return `<div class="dock">${head}${s.fold?"":`${stc?`<div class="dk-sg">${stc}</div>`:""}${tsc?`<div class="dk-tg">${tsc}</div>`:""}`}</div>`;
+}
 function simPage(){
   const s=simSt(),m=M.find(x=>x.no===s.no);
   const zk=x=>x.zk?String(x.zk).padStart(3,"0"):"？？？";
@@ -2656,12 +2702,12 @@ function simPage(){
   const gr=[...RANKS.filter(r=>ms.some(x=>x.rk===r))];ms.forEach(x=>{if(!gr.includes(x.rk))gr.push(x.rk)});
   const mOpt=gr.map(r=>`<optgroup label="ランク${esc(r)}">${ms.filter(x=>x.rk===r).map(x=>`<option value="${x.no}"${x.no===s.no?" selected":""}>No.${zk(x)} ${esc(x.nm)}（${esc(x.sz)}）${x.ts?"":"・耐性未登録"}</option>`).join("")}</optgroup>`).join("");
   const gl=n=>(SK[n]||[]).filter(([t])=>gParse(t)).map(([t])=>t.replace(/ガード大$/,"")).join("・");
+  /* スキルの選択肢：耐性・ステータスのアップの合計が高い順（ガードSPも含む） */
+  const own=new Set(m.sk);
+  const skList=SKL||(SKL=Object.keys(SK).filter(skUp).map(x=>[x,skTot(x)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ja")));
   const skSel=(i,n)=>{
-    const own=m.sk.filter(skUp),oth=gsk().filter(x=>!own.includes(x));
-    const stk=Object.keys(SK).filter(x=>!isSP(x)&&!own.includes(x)&&!oth.includes(x)&&skUp(x)).sort((a,b)=>a.localeCompare(b,"ja"));
-    const o=x=>{const d=[gl(x),stTxt(skSt(x))].filter(Boolean).join("／");return `<option value="${esc(x)}"${x===n?" selected":""}>${esc(x)}${d?`（${esc(d)}）`:""}</option>`};
-    const cur="";
-    return `<div class="slot"><span class="lb">スキル${i+1}</span><select data-smsel="sk" data-i="${i}" aria-label="スキル${i+1}"><option value="">なし</option><option value="-"${n==="-"?" selected":""}>アップなし（耐性・ステータスが上がらないスキル）</option>${cur}${own.length?`<optgroup label="このモンスターのスキル">${own.map(o).join("")}</optgroup>`:""}<optgroup label="ガードを覚えるスキル">${oth.map(o).join("")}</optgroup><optgroup label="ステータスが上がるスキル">${stk.map(o).join("")}</optgroup></select></div>`};
+    const o=([x,t])=>{const d=[gl(x),stTxt(skSt(x))].filter(Boolean).join("／");return `<option value="${esc(x)}"${x===n?" selected":""}>${own.has(x)?"★":""}${esc(x)}（＋${t}${d?"："+esc(d):""}）</option>`};
+    return `<div class="slot"><span class="lb">スキル${i+1}</span><select data-smsel="sk" data-i="${i}" aria-label="スキル${i+1}"><option value="">なし</option><option value="-"${n==="-"?" selected":""}>アップなし（耐性・ステータスが上がらないスキル）</option>${skList.map(o).join("")}</select></div>`};
   const kopt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
   const r=simCalc();
   const cond=`<div class="box calc sim"><h2>条件</h2>
@@ -2670,7 +2716,6 @@ function simPage(){
 <span class="lb">サイズ</span><div class="sl sorter">${["S","L"].map(z=>`<button data-sm="sz" data-v="${z}" aria-pressed="${s.sz===z}">${z}</button>`).join("")}<span class="note">図鑑の登録は${esc(m.sz)}サイズ</span></div>
 </div>
 ${s.sk.map((x,i)=>skSel(i,x)).join("")}
-<div class="slot"><span class="lb">ガードSP</span><select data-smsel="sp" aria-label="ガードSP"><option value="">なし</option>${sps().map(n=>{const d=[gl(n),stTxt(skSt(n))].filter(Boolean).join("／");return `<option value="${esc(n)}"${s.sp[0]===n?" selected":""}>${esc(n)}${d?`（${esc(d)}）`:""}</option>`}).join("")}</select></div>
 <span class="sec stsec">ステータス用</span>
 <div class="slot"><span class="lb">性格</span><select data-smsel="sei" aria-label="性格">${SEI.map(([n,v])=>`<option${n===s.sei?" selected":""}>${n}</option>`).join("")}</select></div>
 <div class="slot"><span class="lb">アクセ本体</span><select data-smsel="acb" aria-label="アクセサリー本体"><option value="">なし</option>${SIM.ACB.map(([n,a])=>`<option value="${esc(n)}"${n===s.acb?" selected":""}>${esc(n)}（${esc(stTxt(a))}）</option>`).join("")}</select></div>
@@ -2681,8 +2726,8 @@ ${s.sk.map((x,i)=>skSel(i,x)).join("")}
 </div>
 <div class="sorter tg2">${SIM_MY[m.no]?`<button data-sm="my">手持ちの個体を読み込む</button>`:""}<button data-sm="reset">リセット</button></div>
 </div>`;
-  const stb=simStatBox(simStat());
-  if(r.none)return cond+stb+`<div class="box"><h2>耐性</h2><p class="note">このモンスターは耐性がまだ未登録です</p></div>`;
+  const sst=simStat(),stb=simStatBox(sst),dock=simDock(r,sst);
+  if(r.none)return cond+stb+`<div class="box"><h2>耐性</h2><p class="note">このモンスターは耐性がまだ未登録です</p></div>`+dock;
   const brk=r.src.length?`<table><thead><tr><th class="r">種類</th><th class="r">出どころ</th><th class="r">上がる耐性</th></tr></thead><tbody>${
     r.src.map(([k,n,L])=>`<tr><td class="r">${k}</td><td class="r wrap">${esc(n)}</td><td class="r wrap">${L.map(([i,v])=>`${TS_L[i]}<b class="${v>0?"up":"dn"}">${v>0?"＋":"－"}${Math.abs(v)}</b>`).join("・")}</td></tr>`).join("")}</tbody></table>`:`<p class="note">ガードの追加はまだありません</p>`;
   return cond+stb+`<div class="box simr"><h2>${esc(m.nm)}（${esc(s.sz)}）の耐性${s.br?'<span class="badge ng">ブレイク大あり</span>':""}</h2>
@@ -2700,7 +2745,7 @@ ${simSum(r)}${simGrid(r)}
 <li>サイズ倍率：Lは最大HP・最大MPが <b>×1.5</b>、ほかは <b>×1.1</b>（Sは未確認のため×1で仮計算）。行動回数倍率：1〜2回行動 <b>×0.9</b>、2〜3回行動 <b>×0.7</b>。</li>
 <li>性格は上限に ±100・＋200（育成タブ）。スキルの「攻撃力＋16」などは全ポイント取得した前提ですべて足します。系統ポイントの数え方は系統タブと同じです。</li>
 </ul>
-<p class="note">数値はネットの攻略情報をもとにした仮の値です。ゲーム内のスクショと照らして調整します。</p></div>`;
+<p class="note">数値はネットの攻略情報をもとにした仮の値です。ゲーム内のスクショと照らして調整します。</p></div>`+dock;
 }
 function simDraw(){const p=document.getElementById("p-sim");if(p)p.innerHTML=simPage()}
 
@@ -2747,7 +2792,7 @@ if(navigator.standalone||matchMedia("(display-mode: standalone)").matches){
 
 document.addEventListener("click",e=>{
   const sm=e.target.closest("[data-sm]");if(sm){const s=simSt(),k=sm.dataset.sm,v=sm.dataset.v;
-    if(k==="sz")s.sz=v;
+    if(k==="sz")s.sz=v;else if(k==="fold"){s.fold=s.fold?0:1;SIM_FOLD=1}
     else if(k==="reset"){s.sk=s.sk.map(()=>"");s.sp=[];s.ac=[];s.br=0;simFam(s);simSet(M.find(x=>x.no===s.no))}
     else if(k==="my")simMy(M.find(x=>x.no===s.no));
     save();simDraw();return}
@@ -2778,7 +2823,6 @@ document.addEventListener("change",e=>{
   const t=e.target,k=t.dataset.smsel;if(!k)return;const s=simSt();
   if(k==="mon")simSet(M.find(x=>x.no===+t.value));
   else if(k==="sk")s.sk[+t.dataset.i]=t.value;
-  else if(k==="sp")s.sp=t.value?[t.value]:[];
   else if(k==="sei"||k==="acb"||k==="pv")s[k]=t.value;
   else if(k==="fp"||k==="fg")s[k][+t.dataset.i]=t.value;
   save();simDraw();
