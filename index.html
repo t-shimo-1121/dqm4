@@ -2479,7 +2479,7 @@ ${pick}${byk}
 }
 
 /* ===== シミュタブ：モンスター・サイズ・スキル・アクセを選ぶと、耐性がどう変わるかを計算 =====
-   最終の耐性 ＝ 元の耐性（ts。図鑑に登録したサイズの値）＋ サイズ補正 ＋ 特性のガード ＋ スキルのガード大 ＋ アクセのガード小
+   最終の耐性 ＝ 元の耐性（ts。図鑑に登録したサイズの値）＋ サイズ補正 ＋ 特性のガード ＋ スキルのガード大（アクセのガード小は扱わない）
    ・すべて足し算で、上限なし（125・150 もそのまま）
    ・数字はすべて下の SIM にまとめてあります。スクショで確かめてズレていたら、ここの数字を直せば全体に反映されます */
 const SIM={
@@ -2489,7 +2489,6 @@ const SIM={
   KEEP:100,                            // 無効ライン
   SAFE:125,                            // ブレイク大を受けても無効を保てるライン
   SK_SLOTS:3,                          // スキルの数
-  AC_MAX:0,                            // アクセに付けられるガード小の数（0＝制限なし）
   /* 段階のしきい値 [この値以上, 表示, 色]。4つめが1のものは属性（火〜闇）だけ。状態異常は100以上がすべて「無効」 */
   TH:[[125,"回復","mx",1],[125,"無効","mx"],[100,"無効","mu"],[50,"激減","ge"],[25,"軽減","ke"],[0,"普通","fu"],[-Infinity,"弱点","ja"]],
   /* ===== ステータス =====
@@ -2523,7 +2522,6 @@ const isSP=n=>/ガードSP$/.test(n);
 const gsk=()=>GSK||(GSK=Object.keys(SK).filter(n=>!isSP(n)&&SK[n].some(([t])=>gParse(t))).sort((a,b)=>a.localeCompare(b,"ja")));
 let SPS=null;
 const sps=()=>SPS||(SPS=Object.keys(SK).filter(isSP).sort((a,b)=>a.localeCompare(b,"ja")));
-const ACG=()=>AC.filter(a=>gParse(a[1])).map(a=>a[1]).sort((x,y)=>gParse(x)[0]-gParse(y)[0]);
 const pvMax=m=>(PV.find(([r])=>r===m.rk)||[0,0])[1];
 /* 耐性もステータスも上がらないスキルは選べない（「アップなし」＝ "-" にまとめる） */
 const skUp=n=>!!SK[n]&&SK[n].some(([t])=>gParse(t)||stParse(t));
@@ -2539,7 +2537,7 @@ function simSt(){
     s=st.sim={no:m.no,sz:"S",sk:[],sp:[],ac:[],br:0};while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");simSet(m)}
   if(!Array.isArray(s.sk))s.sk=[];s.sk=s.sk.map(x=>skNorm(Array.isArray(x)?x[0]||"":x||""));while(s.sk.length<SIM.SK_SLOTS)s.sk.push("");
   if(!Array.isArray(s.sp))s.sp=[];
-  if(!Array.isArray(s.ac))s.ac=[];
+  s.ac=[];
   if(!SEI.some(x=>x[0]===s.sei))s.sei="まじめ";
   if(typeof s.acb!=="string")s.acb="";
   if(!Array.isArray(s.fp)||s.fp.length!==2)s.fp=["",""];
@@ -2563,7 +2561,6 @@ function simCalc(){
     const L=SK[n].map(([t])=>gParse(t)).filter(Boolean);
     put(isSP(n)?"ガードSP":"スキル",n,L)});
   /* アクセ */
-  s.ac.forEach(n=>{const g=gParse(n);if(g)put("アクセ",n,[g])});
   return{m,s,base,add,fin:base.map((v,i)=>v+add[i]),src,br:!!s.br};
 }
 /* スキルの「攻撃力+16」「最大HP+8」などを能力の番号に */
@@ -2664,7 +2661,6 @@ function simPage(){
     const o=x=>{const d=[gl(x),stTxt(skSt(x))].filter(Boolean).join("／");return `<option value="${esc(x)}"${x===n?" selected":""}>${esc(x)}${d?`（${esc(d)}）`:""}</option>`};
     const cur="";
     return `<div class="slot"><span class="lb">スキル${i+1}</span><select data-smsel="sk" data-i="${i}" aria-label="スキル${i+1}"><option value="">なし</option><option value="-"${n==="-"?" selected":""}>アップなし（耐性・ステータスが上がらないスキル）</option>${cur}${own.length?`<optgroup label="このモンスターのスキル">${own.map(o).join("")}</optgroup>`:""}<optgroup label="ガードを覚えるスキル">${oth.map(o).join("")}</optgroup><optgroup label="ステータスが上がるスキル">${stk.map(o).join("")}</optgroup></select></div>`};
-  const acs=ACG();
   const kopt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
   const r=simCalc();
   const cond=`<div class="box calc sim"><h2>条件</h2>
@@ -2675,8 +2671,6 @@ function simPage(){
 ${s.sk.map((x,i)=>skSel(i,x)).join("")}
 <div class="acw"><span class="lb">ガードSP${s.sp.length?`<b> ${s.sp.length}個</b>`:""}</span>
 <div class="sorter">${sps().map(n=>`<button data-sm="sp" data-v="${esc(n)}" aria-pressed="${s.sp.includes(n)}" title="${esc(gl(n))}">${esc(n.replace(/ガードSP$/,""))}<small>${esc(gl(n))}</small>${stTxt(skSt(n))?`<small>${esc(stTxt(skSt(n)))}</small>`:""}</button>`).join("")}</div></div>
-<div class="acw"><span class="lb">アクセ（ガード小）${s.ac.length?`<b> ${s.ac.length}個</b>`:""}${SIM.AC_MAX?`<span class="note"> 最大${SIM.AC_MAX}個</span>`:""}</span>
-<div class="sorter">${acs.map(n=>`<button data-sm="ac" data-v="${esc(n)}" aria-pressed="${s.ac.includes(n)}">${esc(n.replace(/ガード小$/,""))}</button>`).join("")}</div></div>
 <span class="sec stsec">ステータス用</span>
 <div class="slot"><span class="lb">性格</span><select data-smsel="sei" aria-label="性格">${SEI.map(([n,v])=>`<option${n===s.sei?" selected":""}>${n}</option>`).join("")}</select></div>
 <div class="slot"><span class="lb">アクセ本体</span><select data-smsel="acb" aria-label="アクセサリー本体"><option value="">なし</option>${SIM.ACB.map(([n,a])=>`<option value="${esc(n)}"${n===s.acb?" selected":""}>${esc(n)}（${esc(stTxt(a))}）</option>`).join("")}</select></div>
@@ -2697,7 +2691,7 @@ ${simSum(r)}${simGrid(r)}
 <div class="box"><h2>内訳</h2>${brk}</div>
 <div class="box"><h2>計算のルール</h2>
 <ul class="li">
-<li>最終の耐性 ＝ 元の耐性 ＋ サイズ補正 ＋ 特性 ＋ スキル ＋ アクセ。すべて<b>足し算で上限なし</b>（125以上もそのまま）。</li>
+<li>最終の耐性 ＝ 元の耐性 ＋ サイズ補正 ＋ 特性 ＋ スキル。すべて<b>足し算で上限なし</b>（125以上もそのまま）。</li>
 <li>ガード小 <b>＋${SIM.GUARD["小"]}</b>、ガード大 <b>＋${SIM.GUARD["大"]}</b>。スキルはすべて全ポイント取得した前提で、覚えるガードをすべて数えます。</li>
 <li>Lサイズ：Lサイズ特性が付くほか、混乱・眠り・マヒ・休み・毒・即死に <b>＋${SIM.SIZE.v}</b>。図鑑がLで登録されたモンスターをSにすると、そのぶん引きます。</li>
 <li>段階：－ ＝弱点、0〜＝普通、25〜＝軽減、50〜＝激減、100〜＝無効、125〜＝回復（属性のみ。状態異常は100以上すべて無効）。</li>
@@ -2754,7 +2748,6 @@ if(navigator.standalone||matchMedia("(display-mode: standalone)").matches){
 document.addEventListener("click",e=>{
   const sm=e.target.closest("[data-sm]");if(sm){const s=simSt(),k=sm.dataset.sm,v=sm.dataset.v;
     if(k==="sz")s.sz=v;else if(k==="br")s.br=s.br?0:1;
-    else if(k==="ac"){const j=s.ac.indexOf(v);if(j>=0)s.ac.splice(j,1);else if(!SIM.AC_MAX||s.ac.length<SIM.AC_MAX)s.ac.push(v)}
     else if(k==="sp"){const j=s.sp.indexOf(v);if(j>=0)s.sp.splice(j,1);else s.sp.push(v)}
     else if(k==="reset"){s.sk=s.sk.map(()=>"");s.sp=[];s.ac=[];s.br=0;simFam(s);simSet(M.find(x=>x.no===s.no))}
     else if(k==="my")simMy(M.find(x=>x.no===s.no));
