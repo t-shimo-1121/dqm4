@@ -14,7 +14,7 @@
       kg … 組み合わせ候補 [["名前", "系統"], …]  hb … 生息地 [地域, …]（無い時は空）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR。先頭の2世代プランナーのプリセットは PLP・PLS）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
+  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR。先頭の2世代プランナーのプリセットは PLP）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
   ・シミュタブの計算に使う数字（ガード小・大の上昇量、Lサイズ補正、ブレイク大、段階のしきい値、ステータスのサイズ・行動回数倍率、アクセ本体）は script 内の SIM にまとめてあります
   ・「育成済」タブの個体は IKU の配列に1件足すだけ（ゲームの「モンスター詳細」画面の内容）。シミュタブで選べるのは IKU に登録したモンスターだけです
     IKU に足すモンスターは、図鑑（M）のデータに bs（ステータスの基礎上限）も入れてください。図鑑にまだいないモンスターは MX に入れます
@@ -303,6 +303,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .pl.fold .pl-bs{display:none}.pl.fold .pl-ch{display:grid}
 .pl-ms{display:grid;gap:12px}
 .pl .calc .pl-nm{width:100%}
+.pl-kr .kn{font-size:inherit;vertical-align:middle}
 .pl .calc .fam{grid-template-columns:auto minmax(0,1fr)}
 .pl .calc select{max-width:100%;min-width:0}
 .pl-ck{display:flex;align-items:center;gap:8px;font-size:var(--fs-s);font-weight:700;line-height:1.4;padding:4px 0}
@@ -1798,24 +1799,32 @@ function calcRes(){
 }
 /* ===== 系統タブの「2世代プランナー」：2体分の両親・祖父母を組んで、系統ボーナスの上下を見る =====
    ポイントは keiPts（系統タブ共通）、上限は PV（ランクごとのプラス値の上限）から計算。最大の倍率＝プラス値の上限÷5（％）
-   PLP … プリセット。k・rk は系統とランク、fp・fg は両親・祖父母（省略すると pri の順で自動選択）、set は2体セット */
+   モンスターは図鑑（M・MX）の種族から選び、系統とランクは自動で決まる。PLN … 図鑑にまだいない種族 [名前, 系統, ランク]
+   sp … 選んだもの（種族名か「○○系」）。「○○系」だけの時はランクが決まらないので、ポイントだけ出す
+   PLP … プリセット。fp・fg は両親・祖父母（省略すると pri の順で自動選択） */
+const PLN=[["神さま","？？？","X"]];
+const plAll=()=>[...M,...MX].map(m=>[m.nm,m.kt,m.rk,m.zk||9999]).concat(PLN.filter(x=>!M.some(m=>m.nm===x[0])).map(x=>[...x,9999]));
+function plSp(m,sp){
+  const x=plAll().find(a=>a[0]===sp),k=KB_K.find(k=>k+"系"===sp);
+  if(x){m.sp=sp;m.k=x[1];m.rk=x[2]}else if(k){m.sp=sp;m.k=k;m.rk=""}else return false;
+  return true;
+}
 const PLP=[
-  {id:"kami",t:"神さま　HP最大＋素早さ",nm:"神さま（L）",k:"？？？",rk:"X",lock:1,pri:[0,4,-1],fp:["？？？","スライム"],fg:["？？？","ドラゴン","スライム","ゾンビ"]},
-  {id:"beho",t:"スライムベホマズン　HP最大＋素早さ",nm:"スライムベホマズン（L）",k:"スライム",rk:"B",lock:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","？？？"]},
-  {id:"beho2",t:"スライムベホマズン　？？？系なし代用",nm:"スライムベホマズン（L）",k:"スライム",rk:"B",lock:1,noq:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","自然"]},
-  {id:"mega",t:"メガトンケイル　攻撃・HP両立",nm:"メガトンケイル（L）",k:"悪魔",rk:"B",lock:1,pri:[2,0,-1]},
+  {id:"kami",t:"神さま　HP最大＋素早さ",sp:"神さま",lock:1,pri:[0,4,-1],fp:["？？？","スライム"],fg:["？？？","ドラゴン","スライム","ゾンビ"]},
+  {id:"beho",t:"スライムベホマズン　HP最大＋素早さ",sp:"スライムベホマズン",lock:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","？？？"]},
+  {id:"beho2",t:"スライムベホマズン　？？？系なし代用",sp:"スライムベホマズン",lock:1,noq:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","自然"]},
+  {id:"mega",t:"メガトンケイル　攻撃・HP両立",sp:"メガトンケイル",lock:1,pri:[2,0,-1]},
   {id:"t0",t:"汎用　HP最大",pri:[0,-1,-1]},{id:"t2",t:"汎用　攻撃最大",pri:[2,-1,-1]},
   {id:"t4",t:"汎用　素早さ最大",pri:[4,-1,-1]},{id:"t5",t:"汎用　賢さ最大",pri:[5,-1,-1]}];
-const PLS=[["神さま ＋ スライムベホマズン","kami","beho"],["神さま ＋ ベホマズン（？？？系なし）","kami","beho2"],["神さま ＋ メガトンケイル","kami","mega"]];
-const plPv=r=>(PV.find(x=>x[0]===r)||PV[0])[1];
+const plPv=r=>(PV.find(x=>x[0]===r)||[0,0])[1];
 const pf=x=>(x<0?"-":"+")+Math.abs(x).toFixed(1)+"%";
 const plSt=()=>st.plan;
-function plNew(id){const m={nm:"",k:"スライム",rk:"X",lock:1,noq:0,all4:1,pri:[0,4,-1],fp:["",""],fg:["","","",""],base:null,memo:""};plPreset(m,id);return m}
+function plNew(id){const m={sp:"スライム系",k:"スライム",rk:"",lock:1,noq:0,all4:1,pri:[0,4,-1],fp:["",""],fg:["","","",""],base:null,memo:""};plPreset(m,id);return m}
 function plBase(m){m.base={fp:[...m.fp],fg:[...m.fg]}}
 function plLock(m){if(m.lock){m.fp[0]=m.k;m.fg[0]=m.k}}
 function plPreset(m,id){
   const p=PLP.find(x=>x.id===id);if(!p)return;
-  if(p.k){m.nm=p.nm;m.k=p.k;m.rk=p.rk;m.lock=1;m.noq=p.noq?1:0;m.all4=1}
+  if(p.sp){plSp(m,p.sp);m.lock=1;m.noq=p.noq?1:0;m.all4=1}
   m.pri=[...p.pri];m.memo=p.t;
   if(p.fp){m.fp=[...p.fp];m.fg=[...p.fg];plBase(m)}else plSolve(m);
 }
@@ -1837,22 +1846,26 @@ function plSolve(m){
   perm([],bg);m.fp=[...bp];m.fg=[...bo];plBase(m);
 }
 function plInit(){
-  const ok=m=>m&&KB_K.includes(m.k)&&PV.some(x=>x[0]===m.rk)&&[[m.fp,2],[m.fg,4],[m.base&&m.base.fp,2],[m.base&&m.base.fg,4]].every(([a,n])=>Array.isArray(a)&&a.length===n&&a.every(k=>k===""||KB_K.includes(k)))&&Array.isArray(m.pri)&&m.pri.length===3;
+  const ok=m=>m&&[[m.fp,2],[m.fg,4],[m.base&&m.base.fp,2],[m.base&&m.base.fg,4]].every(([a,n])=>Array.isArray(a)&&a.length===n&&a.every(k=>k===""||KB_K.includes(k)))&&Array.isArray(m.pri)&&m.pri.length===3;
   let p=st.plan;if(!p||typeof p!=="object"||!Array.isArray(p.m))p=st.plan={v:"A",fold:0,m:[]};
   if(!["A","B","C"].includes(p.v))p.v="A";
-  p.m=[0,1].map(i=>ok(p.m[i])?p.m[i]:plNew(i?"beho":"kami"));
+  /* 前の保存（自由入力の名前 nm）は、同じ名前の種族か系統に読みかえる */
+  p.m=[0,1].map(i=>{const m=p.m[i];if(!ok(m))return plNew(i?"beho":"kami");
+    if(!plSp(m,m.sp)&&!plSp(m,String(m.nm||"").replace(/（[SL]）$/,""))&&!plSp(m,m.k+"系"))return plNew(i?"beho":"kami");
+    delete m.nm;plLock(m);return m});
 }
 /* 骨組みは一度だけ描き、中身は plUpd で書き換える（棒グラフが動いて見えるように） */
 function plHtml(){
   plInit();
   const fo=KB_K.map(k=>`<option value="${k}">${k}系</option>`).join("");
+  const all=plAll().sort((a,b)=>a[3]-b[3]);
+  const so=`<optgroup label="系統だけで選ぶ">${KB_K.map(k=>`<option>${k}系</option>`).join("")}</optgroup>`+KB_K.map(k=>`<optgroup label="${k}系">${all.filter(a=>a[1]===k).map(a=>`<option value="${esc(a[0])}">${esc(a[0])}（${a[2]}）</option>`).join("")}</optgroup>`).join("");
   const sel=(i,f,j,l)=>`<label class="pl-n" data-n="${f}${j}"><span class="pl-l">${l}</span><span class="pl-i"></span><select data-pl="${f}" data-m="${i}" data-j="${j}" aria-label="${i?"B":"A"} ${l}の系統"><option value="">－</option>${fo}</select></label>`;
   const po=ST_L.map((l,j)=>`<option value="${j}">${l}</option>`).join("");
   const res=i=>`<div class="pl-r" data-r="${i}"><div class="pl-s"></div><div class="pl-ch"></div><div class="pl-bs">${GR_L.map((l,j)=>`<div class="pl-b" data-b="${j}"><span class="n">${l}</span><span class="t"><i class="f"></i><i class="d"></i></span><b class="p"></b><span class="q"></span><span class="x"></span></div>`).join("")}</div></div>`;
   const card=i=>`<div class="box calc pl-m" data-c="${i}"><h2><span class="pl-ab">${i?"B":"A"}</span>モンスター${i?"B":"A"}</h2>
-<div class="fam"><span class="lb">名前</span><span class="sl"><input type="text" class="pl-nm" data-pl="nm" data-m="${i}" maxlength="20" placeholder="自由に入力" aria-label="モンスター${i?"B":"A"}の名前"></span>
-<span class="lb">系統</span><span class="sl"><select data-pl="k" data-m="${i}" aria-label="自身の系統">${fo}</select></span>
-<span class="lb">ランク</span><span class="sl"><select data-pl="rk" data-m="${i}" aria-label="ランク">${PV.map(([r,v])=>`<option value="${r}">${r}（＋${v}・最大＋${pct(v/5)}）</option>`).join("")}</select></span></div>
+<div class="fam"><span class="lb">種族</span><span class="sl"><select class="pl-nm" data-pl="sp" data-m="${i}" aria-label="モンスター${i?"B":"A"}の種族">${so}</select></span></div>
+<p class="note pl-kr"></p>
 <label class="pl-ck"><input type="checkbox" data-pl="lock" data-m="${i}">作り直しモード（親1と祖父母1を自身の系統で固定）</label>
 <span class="sec">系図</span>
 <div class="pl-t"><div class="pl-g">${sel(i,"fg",0,"祖父母1")}${sel(i,"fg",1,"祖父母2")}</div><div class="pl-g">${sel(i,"fg",2,"祖父母3")}${sel(i,"fg",3,"祖父母4")}</div>
@@ -1868,8 +1881,7 @@ ${sel(i,"fp",0,"親1")}${sel(i,"fp",1,"親2")}<div class="pl-z"></div></div>
   return `<div class="pl" id="plan">
 <div class="box pl-top"><h2>系統ボーナス 2世代プランナー</h2>
 <p class="note">2体分の両親・祖父母を組んで、能力の上限がどう変わるかを見くらべます。系統を入れ替えると、基準からの増減が棒グラフに出ます。</p>
-<div class="sorter"><span class="lb">2体セット</span>${PLS.map((x,i)=>`<button data-plb="set" data-j="${i}">${x[0]}</button>`).join("")}</div>
-<details><summary>1体ずつ選ぶ・汎用テンプレート</summary>${PLP.map(p=>`<div class="pl-p"><span>${p.t}</span><span class="sorter">${[0,1].map(i=>`<button data-plb="pre" data-m="${i}" data-j="${p.id}" aria-label="${p.t}を${i?"B":"A"}に入れる">${i?"B":"A"}へ</button>`).join("")}</span></div>`).join("")}<p class="note">汎用は、いまの系統とランクのまま、祖父母と親だけ選び直します。</p></details></div>
+<details><summary>プリセットから選ぶ</summary>${PLP.map(p=>`<div class="pl-p"><span>${p.t}</span><span class="sorter">${[0,1].map(i=>`<button data-plb="pre" data-m="${i}" data-j="${p.id}" aria-label="${p.t}を${i?"B":"A"}に入れる">${i?"B":"A"}へ</button>`).join("")}</span></div>`).join("")}<p class="note">汎用は、いまの種族のまま、祖父母と親だけ選び直します。</p></details></div>
 <div class="pl-k"><div class="pl-kh"><span class="pl-v" role="group" aria-label="表示するモンスター">${[["A","A"],["B","B"],["C","2体比較"]].map(([v,l])=>`<button data-plb="v" data-j="${v}">${l}</button>`).join("")}</span><span class="pl-kt">基準からの増減</span><button class="pl-fd" data-plb="fold"></button></div><div class="pl-rs">${res(0)}${res(1)}</div></div>
 <div class="pl-ms">${card(0)}${card(1)}</div></div>`;
 }
@@ -1878,25 +1890,26 @@ function plUpd(i){
   const R=document.getElementById("plan");if(!R)return;
   const p=plSt(),m=p.m[i],r=R.querySelector(`[data-r="${i}"]`),c=R.querySelector(`[data-c="${i}"]`);
   const mx=plPv(m.rk)/5,t=keiPts(m.fp,m.fg),b=keiPts(m.base.fp,m.base.fg),a4=plA4(m.fg);
-  const nm=m.nm||"モンスター"+(i?"B":"A");
-  r.querySelector(".pl-s").innerHTML=`<span class="pl-ab">${i?"B":"A"}</span>${rk(m.rk,"sm")}<b class="w">${esc(nm)}</b><span class="ic" title="両親"><small>親</small>${m.fp.map(k=>k?ktq(k):"－").join("")}</span><span class="ic" title="祖父母"><small>祖</small>${m.fg.map(k=>k?ktq(k):"－").join("")}</span><span class="a4${a4?" on":""}">${a4?"異系統＋2":"異系統なし"}</span>`;
+  const nm=m.sp,rb=m.rk?rk(m.rk,"sm"):"",fp1=x=>m.rk?x:"";
+  r.querySelector(".pl-s").innerHTML=`<span class="pl-ab">${i?"B":"A"}</span>${rb}<b class="w">${esc(nm)}</b><span class="ic" title="両親"><small>親</small>${m.fp.map(k=>k?ktq(k):"－").join("")}</span><span class="ic" title="祖父母"><small>祖</small>${m.fg.map(k=>k?ktq(k):"－").join("")}</span><span class="a4${a4?" on":""}">${a4?"異系統＋2":"異系統なし"}</span>`;
   r.querySelector(".pl-ch").innerHTML=GR_L.map((l,j)=>{const d=t[j]-b[j];return `<span>${l}<b>${t[j]}</b>${d?`<i class="${d>0?"up":"dn"}">${d>0?"+":"-"}${Math.abs(d)}</i>`:""}</span>`}).join("");
   r.querySelectorAll(".pl-b").forEach((e,j)=>{const d=t[j]-b[j],lo=Math.min(t[j],b[j]);
     e.className="pl-b"+(d>0?" up":d<0?" dn":"");
     e.querySelector(".f").style.width=lo*10+"%";const x=e.querySelector(".d");x.style.left=lo*10+"%";x.style.width=Math.abs(d)*10+"%";
-    e.querySelector(".p").textContent=t[j]+"pt";e.querySelector(".q").textContent="+"+(t[j]/10*mx).toFixed(1)+"%";
-    e.querySelector(".x").innerHTML=d?`${d>0?"+":"-"}${Math.abs(d)}pt <span>(${pf(d/10*mx)})</span>`:"±0";
+    e.querySelector(".p").textContent=t[j]+"pt";e.querySelector(".q").textContent=fp1("+"+(t[j]/10*mx).toFixed(1)+"%");
+    e.querySelector(".x").innerHTML=d?`${d>0?"+":"-"}${Math.abs(d)}pt${fp1(` <span>(${pf(d/10*mx)})</span>`)}`:"±0";
     e.setAttribute("aria-label",`${ST_L[j]} ${t[j]}ポイント`);
     if(e.dataset.t!=null&&+e.dataset.t!==t[j]&&e.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)e.animate([{background:t[j]>+e.dataset.t?"hsla(140,60%,45%,.4)":"hsla(352,75%,50%,.35)"},{background:"transparent"}],{duration:1100,easing:"ease-out"});
     e.dataset.t=t[j]});
   /* カードの中身 */
   c.querySelectorAll("[data-pl]").forEach(e=>{const f=e.dataset.pl,j=e.dataset.j;
     if(e.type==="checkbox")e.checked=!!m[f];else{const v=String(j==null?m[f]:m[f][+j]);if(e.value!==v)e.value=v}});
+  c.querySelector(".pl-kr").innerHTML=m.rk?`${kn(m.k)}系・ランク${esc(m.rk)}（プラス値＋${plPv(m.rk)}で最大＋${pct(mx)}）`:"系統だけなのでポイントのみ表示します。％は種族を選ぶと出ます。";
   const cnt={};m.fg.forEach(k=>{if(k)cnt[k]=(cnt[k]||0)+1});
   c.querySelectorAll(".pl-n").forEach(e=>{const s=e.querySelector("select"),f=s.dataset.pl,j=+s.dataset.j,k=m[f][j],lk=!!m.lock&&j===0;
     s.disabled=lk;e.querySelector(".pl-l").textContent=(f==="fp"?"親":"祖父母")+(j+1)+(lk?"（固定）":"");
     e.className="pl-n"+(k?" c"+KB_K.indexOf(k):"")+(f==="fg"&&cnt[k]>1?" dup":"");e.querySelector(".pl-i").innerHTML=k?ktq(k):""});
-  c.querySelector(".pl-z").innerHTML=`<span class="pl-l">完成</span>${rk(m.rk,"sm")}${ktq(m.k)}<b>${esc(nm)}</b>`;
+  c.querySelector(".pl-z").innerHTML=`<span class="pl-l">完成</span>${rb}${ktq(m.k)}<b>${esc(nm)}</b>`;
   const dp=Object.keys(cnt).filter(k=>cnt[k]>1).map(k=>`${k}×${cnt[k]}`).join("・"),emp=m.fg.filter(k=>!k).length;
   const a=c.querySelector(".pl-a4");a.className="pl-a4"+(a4?" on":"");
   a.innerHTML=a4?"異系統ボーナス <b>＋2pt 発動中</b>（全能力）":`異系統ボーナスなし：${[dp&&"重複 "+dp,emp&&`未設定 ${emp}体`].filter(Boolean).join("、")}`;
@@ -1916,7 +1929,6 @@ function plClick(e){
   const b=e.target.closest("[data-plb]");if(!b)return false;
   const p=plSt(),a=b.dataset.plb,i=+b.dataset.m,m=p.m[i],j=b.dataset.j;
   if(a==="v")p.v=j;else if(a==="fold")p.fold=p.fold?0:1;
-  else if(a==="set"){plPreset(p.m[0],PLS[+j][1]);plPreset(p.m[1],PLS[+j][2])}
   else if(a==="pre"){plPreset(m,j);if(p.v!=="C")p.v=i?"B":"A"}
   else if(a==="solve"){m.memo="自動選択："+m.pri.filter(x=>x>=0).map(x=>ST_L[x]).join(" ＞ ");plSolve(m)}
   else if(a==="base")plBase(m);
@@ -1925,14 +1937,13 @@ function plClick(e){
 }
 function plEdit(e){
   const t=e.target,f=t.dataset.pl;if(!f)return;const i=+t.dataset.m,m=plSt().m[i],j=t.dataset.j;
-  if(f==="nm"){m.nm=t.value;save();plUpd(i);return}
   if(e.type!=="change")return;
   if(t.type==="checkbox")m[f]=t.checked?1:0;
   else if(f==="pri"){const v=+t.value;m.pri=m.pri.map((x,n)=>n!==+j&&x===v&&v>=0?(n?-1:x):x);
     /* 最優先と同じ能力は、第2・第3には置けない */
     if(+j&&v===m.pri[0])m.pri[+j]=-1;else m.pri[+j]=v}
   else if(j!=null){m[f][+j]=t.value;m.memo=""}
-  else m[f]=t.value;
+  else if(f==="sp"){plSp(m,t.value);m.memo="";plLock(m);plBase(m)} /* 別の種族との増減は意味がないので、基準も合わせる */
   plLock(m);save();plUpd(i);
 }
 document.addEventListener("click",plClick);
