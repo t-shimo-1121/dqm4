@@ -276,11 +276,13 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .pl-n.pr{flex-direction:row;justify-content:center;gap:7px;padding:6px 4px}.pl-n.pr .kt{font-size:1.06rem}
 .pl-n.c0{--c:hsl(212 78% 52%)}.pl-n.c1{--c:hsl(20 88% 52%)}.pl-n.c2{--c:hsl(130 48% 40%)}.pl-n.c3{--c:hsl(28 52% 36%)}
 .pl-n.c4{--c:hsl(0 0% 56%)}.pl-n.c5{--c:hsl(285 52% 50%)}.pl-n.c6{--c:hsl(0 0% 25%)}.pl-n.c7{--c:hsl(48 90% 48%)}
-.pl-r{margin-top:10px}
-.pl-r .on{background:var(--accent)}.pl-r .on span,.pl-r .on b{color:var(--sheet)}
-.pl-r .on2{outline:2px solid var(--accent);outline-offset:-2px}
-.pl-ck{display:flex;align-items:center;gap:8px;font-size:var(--fs-s);font-weight:700;line-height:1.4}
-.pl-ck input{width:1.25em;height:1.25em;flex:none;margin:0;accent-color:var(--accent)}
+.pl-r{margin-top:12px;display:grid;gap:6px}
+.pl-b{display:grid;grid-template-columns:4.3em minmax(0,1fr) 3.4em;align-items:center;gap:8px;font-size:var(--fs-s);line-height:1.3;font-weight:700}
+.pl-b i{height:14px;border-radius:99px;background:var(--tint);overflow:hidden}
+.pl-b u{display:block;height:100%;border-radius:99px;background:hsl(210 14% 62%)}
+.pl-b.p0 u{background:var(--accent)}.pl-b.p1 u{background:hsl(140 45% 42%)}
+.pl-b b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-b small{color:var(--mute);font-weight:400}
 /* 育成済タブ */
 .kp .iku{padding:12px}
 .iku .strw{max-width:none;margin:0}
@@ -1737,16 +1739,16 @@ function calcRes(){
 /* ===== 系統タブの先頭「最適な祖父母」：子の系統と伸ばしたい能力を選ぶと、いちばん上がる祖父母・両親を出す（A・B の2体分） =====
    ・親1と祖父母1は子と同じ系統にし、祖父母4体はすべて違う系統（全能力＋2）にする
    ・残りは全組み合わせから、いちばん → 2番目 → 合計ポイントの順で大きいものを選ぶ。ポイントは keiPts で計算
-   st.plan.m … [{k:子の系統, a:いちばん, b:2番目（-1＝なし）, noq:1なら？？？系を使わない}] */
+   st.plan.m … [{k:子の系統, a:いちばん, b:2番目（-1＝なし）}] */
 function plInit(){
-  const o=st.plan&&Array.isArray(st.plan.m)?st.plan.m:[],df=[{k:"？？？",a:0,b:4,noq:0},{k:"スライム",a:0,b:4,noq:0}];
+  const o=st.plan&&Array.isArray(st.plan.m)?st.plan.m:[],df=[{k:"？？？",a:0,b:4},{k:"スライム",a:0,b:4}];
   const n=(v,lo,d)=>Number.isInteger(v)&&v>=lo&&v<6?v:d;
   st.plan={m:df.map((d,i)=>{const m=o[i];if(!m||!KB_K.includes(m.k))return d;
     const p=Array.isArray(m.pri)?m.pri:[m.a,m.b],a=n(p[0],0,d.a),b=n(p[1],-1,-1);
-    return{k:m.k,a,b:b===a?-1:b,noq:m.noq?1:0}})};
+    return{k:m.k,a,b:b===a?-1:b}})};
 }
 function plBest(m){
-  const F=KB_K.filter(k=>k!==m.k&&!(m.noq&&k==="？？？")),n=F.length;let best=-1,r=null;
+  const F=KB_K.filter(k=>k!==m.k),n=F.length;let best=-1,r=null;
   for(let x=0;x<n;x++)for(let y=x+1;y<n;y++)for(let z=y+1;z<n;z++){
     const g=[m.k,F[x],F[y],F[z]];
     [m.k,...F].forEach(p=>{const t=keiPts([m.k,p],g);
@@ -1763,6 +1765,9 @@ function plCard(i){
   const m=st.plan.m[i],r=plBest(m),L=i?"B":"A";
   const bt=(f,v,on,h,c="")=>`<button data-plb="${f}" data-m="${i}" data-v="${v}" aria-pressed="${on}"${c}>${h}</button>`;
   const tile=(k,l,c="")=>`<div class="pl-n c${KB_K.indexOf(k)} ${c}"><small>${l}</small>${ktq(k)}<b>${k}</b></div>`;
+  /* ポイントの大きい順。同点は、選んだ能力を先に */
+  const pr=j=>j===m.a?0:j===m.b?1:2;
+  const bars=[0,1,2,3,4,5].sort((x,y)=>r.t[y]-r.t[x]||pr(x)-pr(y)||x-y).map(j=>`<div class="pl-b p${pr(j)}"><span>${ST_L[j]}</span><i><u style="width:${r.t[j]*10}%"></u></i><b>${r.t[j]}<small> / 10</small></b></div>`).join("");
   return `<h2>モンスター${L}</h2>
 <span class="pl-l">子の系統</span><div class="pl-f">${KB_K.map(k=>bt("k",k,m.k===k,`${ktq(k)}<span>${k}</span>`)).join("")}</div>
 <span class="pl-l">いちばん伸ばしたい能力</span><div class="pl-e">${GR_L.map((l,j)=>bt("a",j,m.a===j,l)).join("")}</div>
@@ -1770,9 +1775,8 @@ function plCard(i){
 <div class="pl-o"><span class="sec">最適な祖父母と両親</span>
 <div class="pl-t"><div class="pl-g">${tile(r.fg[0],"祖父母1")}${tile(r.fg[1],"祖父母2")}</div><div class="pl-g">${tile(r.fg[2],"祖父母3")}${tile(r.fg[3],"祖父母4")}</div>
 ${tile(r.fp[0],"親1","pr")}${tile(r.fp[1],"親2","pr")}</div>
-<div class="dk-sg pl-r">${GR_L.map((l,j)=>`<div class="dk-s${j===m.a?" on":j===m.b?" on2":""}"><span>${l}</span><b>${r.t[j]}</b></div>`).join("")}</div>
-<p class="note">数字は系統ボーナスのポイント（最大10）です。${r.ok?"":"親2は祖父母と違う系統なので、特殊配合などで作ります。"}</p></div>
-<label class="pl-ck"><input type="checkbox" data-pl="noq" data-m="${i}"${m.noq?" checked":""}>祖父母・親に？？？系を使わない${m.k==="？？？"?"（子と同じ枠は除く）":""}</label>`;
+<div class="pl-r">${bars}</div>
+<p class="note">棒は系統ボーナスのポイント（最大10）。大きい順です。${r.ok?"":"親2は祖父母と違う系統なので、特殊配合などで作ります。"}</p></div>`;
 }
 function plHtml(){plInit();return [0,1].map(i=>`<div class="box plc" id="pl${i}">${plCard(i)}</div>`).join("")}
 function plSet(i){save();const e=document.getElementById("pl"+i);if(e)e.innerHTML=plCard(i)}
@@ -1782,7 +1786,6 @@ document.addEventListener("click",e=>{
   if(f==="k")m.k=v;else if(f==="a"){m.a=+v;if(m.b===m.a)m.b=-1}else m.b=m.b===+v?-1:+v;
   plSet(i);const n=document.querySelector(`#pl${i} [data-plb="${f}"][data-v="${v}"]`);if(n)n.focus({preventScroll:true});
 });
-document.addEventListener("change",e=>{if(e.target.dataset.pl!=="noq")return;const i=+e.target.dataset.m;st.plan.m[i].noq=e.target.checked?1:0;plSet(i)});
 
 function keiPage(){
   const hd=`<tr><th class="r">系統</th>${GR_L.map(l=>`<th>${l}</th>`).join("")}</tr>`;
