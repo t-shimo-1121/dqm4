@@ -14,7 +14,7 @@
       kg … 組み合わせ候補 [["名前", "系統"], …]  hb … 生息地 [地域, …]（無い時は空）
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
-  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
+  ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR。先頭の2世代プランナーのプリセットは PLP・PLS）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
   ・シミュタブの計算に使う数字（ガード小・大の上昇量、Lサイズ補正、ブレイク大、段階のしきい値、ステータスのサイズ・行動回数倍率、アクセ本体）は script 内の SIM にまとめてあります
   ・「育成済」タブの個体は IKU の配列に1件足すだけ（ゲームの「モンスター詳細」画面の内容）。シミュタブで選べるのは IKU に登録したモンスターだけです
     IKU に足すモンスターは、図鑑（M）のデータに bs（ステータスの基礎上限）も入れてください。図鑑にまだいないモンスターは MX に入れます
@@ -257,6 +257,92 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .calc.sim .stsec{display:block;margin:14px 0 6px;padding-top:10px;border-top:1px dashed var(--line)}
 .calc.sim .fam input{width:5em}
 .calc.sim .fam .sl .note{margin-left:8px}
+/* 系統タブの2世代プランナー */
+.pl{grid-column:1/-1;display:grid;gap:12px;min-width:0}
+.pl>*{min-width:0}
+.pl summary{font-size:var(--fs-s);color:var(--accent);font-weight:700;cursor:pointer;margin-top:8px}
+.pl-p{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:var(--fs-s);line-height:1.35}
+.pl-p .sorter{flex:none;flex-wrap:nowrap}
+.pl-ab{display:inline-grid;place-items:center;flex:none;width:1.5em;height:1.5em;border-radius:50%;background:var(--accent);color:var(--sheet);font-weight:700;font-size:.84em;line-height:1;margin-right:6px}
+.pl-k{position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:6;background:var(--sheet);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 14px hsla(40,20%,20%,.18);padding:6px 8px}
+.pl-kh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.pl-kt{font-weight:700;font-size:var(--fs-s);display:none}
+.pl-v{display:flex;gap:4px}
+.pl-kh button{border:1px solid var(--line);background:var(--sheet);border-radius:9px;padding:3px 11px;font-size:.95rem;font-weight:700}
+.pl-v button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.pl-kh .pl-fd{margin-left:auto;border:0;background:none;color:var(--mute);padding:3px 2px;white-space:nowrap}
+.pl-rs{display:grid;gap:4px}
+.pl-r{min-width:0}
+.pl-s{display:flex;align-items:center;gap:5px;font-size:.86rem;line-height:1.3;min-width:0}
+.pl-s .pl-ab{margin:0}
+.pl-s .rk{font-size:.86rem}
+.pl-s .w{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-s .ic{display:inline-flex;align-items:center;gap:1px;flex:none}
+.pl-s .ic small{color:var(--mute);font-size:.7rem}
+.pl-s .kt,.pl-s .kt.kq{font-size:.76rem}
+.pl-s .a4{flex:none;font-size:.72rem;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 4px}
+.pl-s .a4.on{background:hsl(140 55% 30%);border-color:transparent;color:#fff}
+.pl-ch{display:none;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:3px;font-size:.78rem;text-align:center;line-height:1.3}
+.pl-ch span{background:var(--tint);border-radius:6px;white-space:nowrap}
+.pl-ch b{margin-left:2px}
+.pl-ch i{font-style:normal;font-weight:700;margin-left:1px}
+.pl-bs{margin-top:3px}
+.pl-b{display:grid;grid-template-columns:1.7em minmax(0,1fr) 2.6em 3.6em 6.9em;align-items:center;gap:4px;font-size:.84rem;line-height:1.42;font-variant-numeric:tabular-nums;border-radius:5px}
+.pl-b .n{font-weight:700}
+.pl-b .t{position:relative;height:11px;border-radius:4px;overflow:hidden;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
+.pl-b .t i{position:absolute;top:0;bottom:0;left:0;width:0;transition:width .45s ease,left .45s ease}
+.pl-b .t .f{background:var(--accent)}
+.pl-b.up .d{background:hsl(140 60% 42%)}
+.pl-b.dn .d{background:repeating-linear-gradient(135deg,hsl(352 75% 55%) 0 4px,hsl(352 80% 80%) 4px 7px)}
+.pl-b .p,.pl-b .q,.pl-b .x{text-align:right;white-space:nowrap}
+.pl-b .q,.pl-b .x{color:var(--mute)}
+.pl{--pu:hsl(140 65% 27%);--pd:hsl(352 70% 42%)}
+@media (prefers-color-scheme:dark){.pl{--pu:hsl(140 55% 62%);--pd:hsl(352 85% 74%)}}
+.pl-b.up .x,.pl-ch .up{color:var(--pu);font-weight:700}
+.pl-b.dn .x,.pl-ch .dn{color:var(--pd);font-weight:700}
+.pl.fold .pl-bs{display:none}.pl.fold .pl-ch{display:grid}
+.pl-ms{display:grid;gap:12px}
+.pl .calc .pl-nm{width:100%}
+.pl .calc .fam{grid-template-columns:auto minmax(0,1fr)}
+.pl .calc select{max-width:100%;min-width:0}
+.pl-ck{display:flex;align-items:center;gap:8px;font-size:var(--fs-s);font-weight:700;line-height:1.4;padding:4px 0}
+.pl .calc .pl-ck input{width:1.25em;height:1.25em;flex:none;margin:0;accent-color:var(--accent)}
+.pl-m .sec{margin-top:10px}.pl-m .sec.pl-h{margin-top:18px}
+.pl-m .sorter{margin-top:10px}
+.pl .sorter .pl-go{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+/* 系図：祖父母4 → 両親2 → 完成 */
+.pl-t{display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;margin-top:8px}
+.pl-g{display:grid;grid-template-columns:1fr;gap:6px;min-width:0;position:relative}
+.pl-g::after,.pl-t>.pl-n::after{content:"";position:absolute;left:50%;bottom:-18px;height:18px;border-left:2px solid var(--grid)}
+.pl-n{--c:var(--line);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 6px;padding:5px 7px;border-radius:10px;border:1px solid var(--line);border-left:6px solid var(--c);background:var(--tint);min-width:0}
+.pl-n .pl-l{grid-column:1/-1}
+.pl-l{font-size:.86rem;color:var(--mute);font-weight:700;line-height:1.2}
+.pl-n .pl-i:empty{display:none}.pl-n .pl-i:empty+select{grid-column:1/-1}
+.pl-n .pl-i{display:grid}
+.pl .calc .pl-n select{width:100%;padding:4px 2px}
+.pl-n select:disabled{opacity:.75}
+.pl-n.c0{--c:hsl(212 78% 52%)}.pl-n.c1{--c:hsl(20 88% 52%)}.pl-n.c2{--c:hsl(130 48% 40%)}.pl-n.c3{--c:hsl(28 52% 36%)}
+.pl-n.c4{--c:hsl(0 0% 56%)}.pl-n.c5{--c:hsl(285 52% 50%)}.pl-n.c6{--c:hsl(0 0% 25%)}.pl-n.c7{--c:hsl(48 90% 48%)}
+.pl-n.dup{outline:2.5px dashed var(--hi);outline-offset:-1px}
+.pl-z{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:10px;border:2px solid var(--accent);background:var(--soft)}
+.pl-a4{margin-top:10px;padding:7px 10px;border-radius:10px;background:var(--tint);font-size:var(--fs-s);font-weight:700;text-align:center;line-height:1.4}
+.pl-a4.on{background:hsl(140 55% 30%);color:#fff}
+@media (min-width:820px){
+  .pl-v{display:none}.pl-kt{display:block}
+  .pl-rs,.pl-ms{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .pl-rs{gap:20px}
+}
+@media (max-width:819px){
+  .pl[data-v=A] .pl-m[data-c="1"],.pl[data-v=B] .pl-m[data-c="0"]{display:none}
+  .pl[data-v=A] .pl-r[data-r="1"]>:not(.pl-s),.pl[data-v=B] .pl-r[data-r="0"]>:not(.pl-s){display:none}
+  .pl[data-v=C] .pl-rs{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .pl[data-v=C] .pl-s{flex-wrap:wrap;min-height:4.3em;align-content:flex-start}
+  .pl[data-v=C] .pl-s .w{flex:1 1 40%}
+  .pl[data-v=C] .pl-b{grid-template-columns:1.75em minmax(0,1fr) 2.4em 2.4em;gap:3px}
+  .pl[data-v=C] .pl-b .q,.pl[data-v=C] .pl-b .x span{display:none}
+  .pl[data-v=C] .pl-ch{grid-template-columns:repeat(3,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.pl-b .t i{transition:none}}
 /* 育成済タブ */
 .kp .iku{padding:12px}
 .iku .strw{max-width:none;margin:0}
@@ -1710,6 +1796,149 @@ function calcRes(){
     ST_L.map((l,i)=>`<tr><td class="r">${l}</td><td class="v">${pts[i]}<span class="note"> / 10</span></td><td class="v${pts[i]>=8?" top":""}">＋${pct(pts[i]*v/50)}</td></tr>`).join("")
   }</tbody></table><p class="note">${all4?"祖父母4体がすべて違う系統なので、全能力に＋2ポイント入っています。":"祖父母4体をすべて違う系統にすると、全能力に＋2ポイント入ります。"}</p>`;
 }
+/* ===== 系統タブの「2世代プランナー」：2体分の両親・祖父母を組んで、系統ボーナスの上下を見る =====
+   ポイントは keiPts（系統タブ共通）、上限は PV（ランクごとのプラス値の上限）から計算。最大の倍率＝プラス値の上限÷5（％）
+   PLP … プリセット。k・rk は系統とランク、fp・fg は両親・祖父母（省略すると pri の順で自動選択）、set は2体セット */
+const PLP=[
+  {id:"kami",t:"神さま　HP最大＋素早さ",nm:"神さま（L）",k:"？？？",rk:"X",lock:1,pri:[0,4,-1],fp:["？？？","スライム"],fg:["？？？","ドラゴン","スライム","ゾンビ"]},
+  {id:"beho",t:"スライムベホマズン　HP最大＋素早さ",nm:"スライムベホマズン（L）",k:"スライム",rk:"B",lock:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","？？？"]},
+  {id:"beho2",t:"スライムベホマズン　？？？系なし代用",nm:"スライムベホマズン（L）",k:"スライム",rk:"B",lock:1,noq:1,pri:[0,4,-1],fp:["スライム","ゾンビ"],fg:["スライム","ドラゴン","ゾンビ","自然"]},
+  {id:"mega",t:"メガトンケイル　攻撃・HP両立",nm:"メガトンケイル（L）",k:"悪魔",rk:"B",lock:1,pri:[2,0,-1]},
+  {id:"t0",t:"汎用　HP最大",pri:[0,-1,-1]},{id:"t2",t:"汎用　攻撃最大",pri:[2,-1,-1]},
+  {id:"t4",t:"汎用　素早さ最大",pri:[4,-1,-1]},{id:"t5",t:"汎用　賢さ最大",pri:[5,-1,-1]}];
+const PLS=[["神さま ＋ スライムベホマズン","kami","beho"],["神さま ＋ ベホマズン（？？？系なし）","kami","beho2"],["神さま ＋ メガトンケイル","kami","mega"]];
+const plPv=r=>(PV.find(x=>x[0]===r)||PV[0])[1];
+const pf=x=>(x<0?"-":"+")+Math.abs(x).toFixed(1)+"%";
+const plSt=()=>st.plan;
+function plNew(id){const m={nm:"",k:"スライム",rk:"X",lock:1,noq:0,all4:1,pri:[0,4,-1],fp:["",""],fg:["","","",""],base:null,memo:""};plPreset(m,id);return m}
+function plBase(m){m.base={fp:[...m.fp],fg:[...m.fg]}}
+function plLock(m){if(m.lock){m.fp[0]=m.k;m.fg[0]=m.k}}
+function plPreset(m,id){
+  const p=PLP.find(x=>x.id===id);if(!p)return;
+  if(p.k){m.nm=p.nm;m.k=p.k;m.rk=p.rk;m.lock=1;m.noq=p.noq?1:0;m.all4=1}
+  m.pri=[...p.pri];m.memo=p.t;
+  if(p.fp){m.fp=[...p.fp];m.fg=[...p.fg];plBase(m)}else plSolve(m);
+}
+/* 自動選択：全組み合わせから、最優先→第2→第3→合計ポイントの順で大きいものを選ぶ（重みは1桁ずつ離してある）。
+   同点なら、親と同じ系統がその親（祖父母1・2 → 親1、祖父母3・4 → 親2）に入る並びにする */
+function plSolve(m){
+  const F=KB_K.filter(k=>!(m.noq&&k==="？？？")),n=F.length,W=[1e6,1e4,1e2];let best=-1,bp=null,bg=null;
+  const score=(p,g)=>{const t=keiPts(p,g);let v=sum(t)*.1;m.pri.forEach((i,j)=>{if(i>=0)v+=t[i]*W[j]});
+    p.forEach(k=>{if(g.includes(k))v+=.01});return v};
+  const P=[],G=[];
+  if(m.lock)F.forEach(b=>P.push([m.k,b]));else for(let a=0;a<n;a++)for(let b=a;b<n;b++)P.push([F[a],F[b]]);
+  const go=(g,i)=>{if(g.length===4){if(!m.all4||new Set(g).size===4)G.push(g);return}for(let j=i;j<n;j++)go([...g,F[j]],j)};
+  go(m.lock?[m.k]:[],0);
+  P.forEach(p=>G.forEach(g=>{const v=score(p,g);if(v>best+1e-9){best=v;bp=p;bg=g}}));
+  if(!bp)return;
+  let bo=bg,bs=-1;
+  const perm=(r,l)=>{if(!l.length){if(m.lock&&r[0]!==m.k)return;const s=(r.slice(0,2).includes(bp[0])?1:0)+(r.slice(2).includes(bp[1])?1:0);if(s>bs){bs=s;bo=r}return}
+    l.forEach((x,i)=>perm([...r,x],l.filter((_,j)=>j!==i)))};
+  perm([],bg);m.fp=[...bp];m.fg=[...bo];plBase(m);
+}
+function plInit(){
+  const ok=m=>m&&KB_K.includes(m.k)&&PV.some(x=>x[0]===m.rk)&&[[m.fp,2],[m.fg,4],[m.base&&m.base.fp,2],[m.base&&m.base.fg,4]].every(([a,n])=>Array.isArray(a)&&a.length===n&&a.every(k=>k===""||KB_K.includes(k)))&&Array.isArray(m.pri)&&m.pri.length===3;
+  let p=st.plan;if(!p||typeof p!=="object"||!Array.isArray(p.m))p=st.plan={v:"A",fold:0,m:[]};
+  if(!["A","B","C"].includes(p.v))p.v="A";
+  p.m=[0,1].map(i=>ok(p.m[i])?p.m[i]:plNew(i?"beho":"kami"));
+}
+/* 骨組みは一度だけ描き、中身は plUpd で書き換える（棒グラフが動いて見えるように） */
+function plHtml(){
+  plInit();
+  const fo=KB_K.map(k=>`<option value="${k}">${k}系</option>`).join("");
+  const sel=(i,f,j,l)=>`<label class="pl-n" data-n="${f}${j}"><span class="pl-l">${l}</span><span class="pl-i"></span><select data-pl="${f}" data-m="${i}" data-j="${j}" aria-label="${i?"B":"A"} ${l}の系統"><option value="">－</option>${fo}</select></label>`;
+  const po=ST_L.map((l,j)=>`<option value="${j}">${l}</option>`).join("");
+  const res=i=>`<div class="pl-r" data-r="${i}"><div class="pl-s"></div><div class="pl-ch"></div><div class="pl-bs">${GR_L.map((l,j)=>`<div class="pl-b" data-b="${j}"><span class="n">${l}</span><span class="t"><i class="f"></i><i class="d"></i></span><b class="p"></b><span class="q"></span><span class="x"></span></div>`).join("")}</div></div>`;
+  const card=i=>`<div class="box calc pl-m" data-c="${i}"><h2><span class="pl-ab">${i?"B":"A"}</span>モンスター${i?"B":"A"}</h2>
+<div class="fam"><span class="lb">名前</span><span class="sl"><input type="text" class="pl-nm" data-pl="nm" data-m="${i}" maxlength="20" placeholder="自由に入力" aria-label="モンスター${i?"B":"A"}の名前"></span>
+<span class="lb">系統</span><span class="sl"><select data-pl="k" data-m="${i}" aria-label="自身の系統">${fo}</select></span>
+<span class="lb">ランク</span><span class="sl"><select data-pl="rk" data-m="${i}" aria-label="ランク">${PV.map(([r,v])=>`<option value="${r}">${r}（＋${v}・最大＋${pct(v/5)}）</option>`).join("")}</select></span></div>
+<label class="pl-ck"><input type="checkbox" data-pl="lock" data-m="${i}">作り直しモード（親1と祖父母1を自身の系統で固定）</label>
+<span class="sec">系図</span>
+<div class="pl-t"><div class="pl-g">${sel(i,"fg",0,"祖父母1")}${sel(i,"fg",1,"祖父母2")}</div><div class="pl-g">${sel(i,"fg",2,"祖父母3")}${sel(i,"fg",3,"祖父母4")}</div>
+${sel(i,"fp",0,"親1")}${sel(i,"fp",1,"親2")}<div class="pl-z"></div></div>
+<div class="pl-a4" aria-live="polite"></div>
+<div class="sorter"><button data-plb="base" data-m="${i}">現在を基準にする</button><button data-plb="back" data-m="${i}">基準に戻す</button></div>
+<span class="sec pl-h">最適な系統を自動で選ぶ</span>
+<div class="fam">${["最優先","第2優先","第3優先"].map((l,j)=>`<span class="lb">${l}</span><span class="sl"><select data-pl="pri" data-m="${i}" data-j="${j}" aria-label="${l}ステータス">${j?'<option value="-1">なし</option>':""}${po}</select></span>`).join("")}</div>
+<label class="pl-ck"><input type="checkbox" data-pl="noq" data-m="${i}">？？？系を素材から除外する</label>
+<label class="pl-ck"><input type="checkbox" data-pl="all4" data-m="${i}">異系統ボーナス（祖父母4系統別）を必須にする</label>
+<div class="sorter"><button class="pl-go" data-plb="solve" data-m="${i}">自動で選んでセット</button></div>
+<span class="sec pl-h">配合手順のメモ</span><div class="pl-mm"></div></div>`;
+  return `<div class="pl" id="plan">
+<div class="box pl-top"><h2>系統ボーナス 2世代プランナー</h2>
+<p class="note">2体分の両親・祖父母を組んで、能力の上限がどう変わるかを見くらべます。系統を入れ替えると、基準からの増減が棒グラフに出ます。</p>
+<div class="sorter"><span class="lb">2体セット</span>${PLS.map((x,i)=>`<button data-plb="set" data-j="${i}">${x[0]}</button>`).join("")}</div>
+<details><summary>1体ずつ選ぶ・汎用テンプレート</summary>${PLP.map(p=>`<div class="pl-p"><span>${p.t}</span><span class="sorter">${[0,1].map(i=>`<button data-plb="pre" data-m="${i}" data-j="${p.id}" aria-label="${p.t}を${i?"B":"A"}に入れる">${i?"B":"A"}へ</button>`).join("")}</span></div>`).join("")}<p class="note">汎用は、いまの系統とランクのまま、祖父母と親だけ選び直します。</p></details></div>
+<div class="pl-k"><div class="pl-kh"><span class="pl-v" role="group" aria-label="表示するモンスター">${[["A","A"],["B","B"],["C","2体比較"]].map(([v,l])=>`<button data-plb="v" data-j="${v}">${l}</button>`).join("")}</span><span class="pl-kt">基準からの増減</span><button class="pl-fd" data-plb="fold"></button></div><div class="pl-rs">${res(0)}${res(1)}</div></div>
+<div class="pl-ms">${card(0)}${card(1)}</div></div>`;
+}
+const plA4=g=>g.every(x=>x)&&new Set(g).size===4;
+function plUpd(i){
+  const R=document.getElementById("plan");if(!R)return;
+  const p=plSt(),m=p.m[i],r=R.querySelector(`[data-r="${i}"]`),c=R.querySelector(`[data-c="${i}"]`);
+  const mx=plPv(m.rk)/5,t=keiPts(m.fp,m.fg),b=keiPts(m.base.fp,m.base.fg),a4=plA4(m.fg);
+  const nm=m.nm||"モンスター"+(i?"B":"A");
+  r.querySelector(".pl-s").innerHTML=`<span class="pl-ab">${i?"B":"A"}</span>${rk(m.rk,"sm")}<b class="w">${esc(nm)}</b><span class="ic" title="両親"><small>親</small>${m.fp.map(k=>k?ktq(k):"－").join("")}</span><span class="ic" title="祖父母"><small>祖</small>${m.fg.map(k=>k?ktq(k):"－").join("")}</span><span class="a4${a4?" on":""}">${a4?"異系統＋2":"異系統なし"}</span>`;
+  r.querySelector(".pl-ch").innerHTML=GR_L.map((l,j)=>{const d=t[j]-b[j];return `<span>${l}<b>${t[j]}</b>${d?`<i class="${d>0?"up":"dn"}">${d>0?"+":"-"}${Math.abs(d)}</i>`:""}</span>`}).join("");
+  r.querySelectorAll(".pl-b").forEach((e,j)=>{const d=t[j]-b[j],lo=Math.min(t[j],b[j]);
+    e.className="pl-b"+(d>0?" up":d<0?" dn":"");
+    e.querySelector(".f").style.width=lo*10+"%";const x=e.querySelector(".d");x.style.left=lo*10+"%";x.style.width=Math.abs(d)*10+"%";
+    e.querySelector(".p").textContent=t[j]+"pt";e.querySelector(".q").textContent="+"+(t[j]/10*mx).toFixed(1)+"%";
+    e.querySelector(".x").innerHTML=d?`${d>0?"+":"-"}${Math.abs(d)}pt <span>(${pf(d/10*mx)})</span>`:"±0";
+    e.setAttribute("aria-label",`${ST_L[j]} ${t[j]}ポイント`);
+    if(e.dataset.t!=null&&+e.dataset.t!==t[j]&&e.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)e.animate([{background:t[j]>+e.dataset.t?"hsla(140,60%,45%,.4)":"hsla(352,75%,50%,.35)"},{background:"transparent"}],{duration:1100,easing:"ease-out"});
+    e.dataset.t=t[j]});
+  /* カードの中身 */
+  c.querySelectorAll("[data-pl]").forEach(e=>{const f=e.dataset.pl,j=e.dataset.j;
+    if(e.type==="checkbox")e.checked=!!m[f];else{const v=String(j==null?m[f]:m[f][+j]);if(e.value!==v)e.value=v}});
+  const cnt={};m.fg.forEach(k=>{if(k)cnt[k]=(cnt[k]||0)+1});
+  c.querySelectorAll(".pl-n").forEach(e=>{const s=e.querySelector("select"),f=s.dataset.pl,j=+s.dataset.j,k=m[f][j],lk=!!m.lock&&j===0;
+    s.disabled=lk;e.querySelector(".pl-l").textContent=(f==="fp"?"親":"祖父母")+(j+1)+(lk?"（固定）":"");
+    e.className="pl-n"+(k?" c"+KB_K.indexOf(k):"")+(f==="fg"&&cnt[k]>1?" dup":"");e.querySelector(".pl-i").innerHTML=k?ktq(k):""});
+  c.querySelector(".pl-z").innerHTML=`<span class="pl-l">完成</span>${rk(m.rk,"sm")}${ktq(m.k)}<b>${esc(nm)}</b>`;
+  const dp=Object.keys(cnt).filter(k=>cnt[k]>1).map(k=>`${k}×${cnt[k]}`).join("・"),emp=m.fg.filter(k=>!k).length;
+  const a=c.querySelector(".pl-a4");a.className="pl-a4"+(a4?" on":"");
+  a.innerHTML=a4?"異系統ボーナス <b>＋2pt 発動中</b>（全能力）":`異系統ボーナスなし：${[dp&&"重複 "+dp,emp&&`未設定 ${emp}体`].filter(Boolean).join("、")}`;
+  const own=(k,first)=>!k?"未設定":(m.lock&&first?"自身（"+k+"系）":k+"系");
+  const line=n=>{const g=m.fg.slice(n*2,n*2+2),k=m.fp[n];
+    return `<li><b>親${n+1}（${k?k+"系":"未設定"}）</b>：${own(g[0],n===0)} × ${own(g[1])}${k&&!g.includes(k)?`<span class="note">　どちらも${k}系ではないので、${k}系が生まれる特殊配合などを使います</span>`:""}</li>`};
+  c.querySelector(".pl-mm").innerHTML=`${m.memo?`<p class="note">${esc(m.memo)}</p>`:""}<ul class="li">${line(0)}${line(1)}<li><b>仕上げ</b>：親1 × 親2 → ${esc(nm)}</li></ul>`;
+}
+function plView(){
+  const R=document.getElementById("plan");if(!R)return;const p=plSt();
+  R.dataset.v=p.v;R.classList.toggle("fold",!!p.fold);
+  R.querySelectorAll('[data-plb="v"]').forEach(b=>b.setAttribute("aria-pressed",b.dataset.j===p.v));
+  const f=R.querySelector(".pl-fd");f.textContent=p.fold?"グラフを開く ▼":"たたむ ▲";f.setAttribute("aria-expanded",!p.fold);
+}
+function plDraw(){plView();plUpd(0);plUpd(1)}
+function plClick(e){
+  const b=e.target.closest("[data-plb]");if(!b)return false;
+  const p=plSt(),a=b.dataset.plb,i=+b.dataset.m,m=p.m[i],j=b.dataset.j;
+  if(a==="v")p.v=j;else if(a==="fold")p.fold=p.fold?0:1;
+  else if(a==="set"){plPreset(p.m[0],PLS[+j][1]);plPreset(p.m[1],PLS[+j][2])}
+  else if(a==="pre"){plPreset(m,j);if(p.v!=="C")p.v=i?"B":"A"}
+  else if(a==="solve"){m.memo="自動選択："+m.pri.filter(x=>x>=0).map(x=>ST_L[x]).join(" ＞ ");plSolve(m)}
+  else if(a==="base")plBase(m);
+  else if(a==="back"){m.fp=[...m.base.fp];m.fg=[...m.base.fg];plLock(m)}
+  save();plDraw();return true;
+}
+function plEdit(e){
+  const t=e.target,f=t.dataset.pl;if(!f)return;const i=+t.dataset.m,m=plSt().m[i],j=t.dataset.j;
+  if(f==="nm"){m.nm=t.value;save();plUpd(i);return}
+  if(e.type!=="change")return;
+  if(t.type==="checkbox")m[f]=t.checked?1:0;
+  else if(f==="pri"){const v=+t.value;m.pri=m.pri.map((x,n)=>n!==+j&&x===v&&v>=0?(n?-1:x):x);
+    /* 最優先と同じ能力は、第2・第3には置けない */
+    if(+j&&v===m.pri[0])m.pri[+j]=-1;else m.pri[+j]=v}
+  else if(j!=null){m[f][+j]=t.value;m.memo=""}
+  else m[f]=t.value;
+  plLock(m);save();plUpd(i);
+}
+document.addEventListener("click",plClick);
+document.addEventListener("change",plEdit);
+document.addEventListener("input",plEdit);
+
 function keiPage(){
   const hd=`<tr><th class="r">系統</th>${GR_L.map(l=>`<th>${l}</th>`).join("")}</tr>`;
   const t1=KB_K.map(k=>`<tr><td class="r">${kn(k)}</td>${KB[k].map(v=>v?`<td class="ok">◯</td>`:`<td class="no-">－</td>`).join("")}</tr>`).join("");
@@ -1722,7 +1951,7 @@ function keiPage(){
   const rs=RANKS.filter(r=>M.some(m=>m.rk===r));
   const t6=KEI.map(k=>{const L=M.filter(m=>m.kt===k);if(!L.length)return"";return `<tr><td class="r">${kn(k)}</td>${rs.map(r=>{const n=L.filter(m=>m.rk===r).length;return n?`<td>${n}</td>`:`<td class="no-">－</td>`}).join("")}<td><b>${L.length}</b></td></tr>`}).join("");
   const opt=v=>`<option value="">－</option>`+KB_K.map(k=>`<option${k===v?" selected":""}>${k}</option>`).join("");
-  return `
+  return plHtml()+`
 <div class="box"><h2>系統ボーナスとは</h2>
 <p>配合に使った<b>両親</b>と<b>祖父母</b>の系統によって、生まれたモンスターの能力の<b>上限</b>が上がります。上がる能力は系統ごとに3つずつ決まっています。</p>
 <p class="note">上がるのは上限なので、差が出るのはレベル上げやタネ・きのみで上限まで伸ばしたとき。上がる量は子のプラス値に比例します。</p></div>
@@ -2831,7 +3060,7 @@ function show(){
   document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===st.tab));
   document.getElementById("p-mon").hidden=st.tab!=="mon";
   const k=document.getElementById("p-kei");k.hidden=st.tab!=="kei";
-  if(st.tab==="kei")k.innerHTML=keiPage();
+  if(st.tab==="kei"){k.innerHTML=keiPage();plDraw()}
   const t=document.getElementById("p-tr");t.hidden=st.tab!=="tr";
   if(st.tab==="tr"&&!t.querySelector(".tq"))t.innerHTML=trPage();
   const k2=document.getElementById("p-sk");k2.hidden=st.tab!=="sk";
