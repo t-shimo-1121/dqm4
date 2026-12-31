@@ -135,6 +135,7 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .sorter .kb .kt{font-size:var(--fs-l)}
 .sorter button[aria-pressed="true"].kb{background:none;outline:2.5px solid var(--accent);outline-offset:2px}
 .sorter.kr{gap:6px}
+.sorter.ko button{padding:4px 8px}
 .sorter .spb{display:inline-flex;align-items:center;gap:4px}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
 
@@ -1752,7 +1753,9 @@ const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
 const sz=s=>`<span class="sz${s==="L"?" L":""}">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
-let st={ik:"",aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
+/* 行動回数の絞り込み：通常・Lサイズ特性のどちらにあっても対象 */
+const KO=["1〜2回行動","1〜3回行動","2回行動","2〜3回行動"];
+let st={ik:"",aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",ko:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
 try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 if(st.sort==="gr")st.sort="bs"; // 以前の「成長度」順は「総合値」順に置き換え
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
@@ -1796,6 +1799,7 @@ function bar(){
     `<div class="sorter"><span class="lb">ランク</span>${b("rk","all","すべて")}${ranks.map(r=>b("rk",r,r)).join("")}</div>`+
     `<div class="sorter"><span class="lb">サイズ</span>${b("sz","all","すべて")}${sizes.map(s=>b("sz",s,s)).join("")}`+
     `</div>`+
+    `<div class="sorter ko"><span class="lb">行動</span>${b("ko","all","すべて")}${KO.map(k=>b("ko",k,k.replace("回行動",k==="2回行動"?"回":""))).join("")}</div>`+
     `<div class="sorter kr"><span class="lb">系統</span>${b("kt","all","すべて")}${[...KEI,"？？？"].filter(k=>M.some(m=>m.kt===k)).map(k=>`<button class="kb" data-k="kt" data-v="${k}" aria-pressed="${st.kt===k}">${ktq(k)}</button>`).join("")}</div>`+
     `<p style="margin:6px 0 10px;font-size:var(--fs-s);line-height:1.5;color:var(--mute)">六角形はステータス基礎上限値（サイズ・行動回数・メタルボディの補正前）。順位は全${BS_N}体中で、<span style="color:var(--hi);font-weight:700">赤</span>は50位以内です（GameWith調べ・2026年12月末時点）。</p>`;
 }
@@ -1927,7 +1931,7 @@ function card(m){
 function render(){
   document.getElementById("cnt").textContent=M.length;
   document.getElementById("bar").innerHTML=bar();
-  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt));
+  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt)&&(st.ko==="all"||[...m.tr,...(m.lt||[])].some(([n])=>n===st.ko)));
   const ri=r=>RANKS.indexOf(r);const zn=(a,b)=>(a.zk||9999)-(b.zk||9999)||a.no-b.no;
   if(st.sort==="rk")L=[...L].sort((a,b)=>ri(a.rk)-ri(b.rk)||zn(a,b));
   else if(/^s[0-5]$/.test(st.sort)){const k=+st.sort[1];L=[...L].sort((a,b)=>(b.bs?b.bs[k]:0)-(a.bs?a.bs[k]:0)||sum(b.bs||[])-sum(a.bs||[])||zn(a,b))}
@@ -3189,7 +3193,7 @@ function show(){
 }
 
 /* 戻る操作（スワイプ・戻るボタン）で直前のタブと表示位置に戻れるよう、移動ごとに履歴を積む */
-const HK=["tab","rk","sz","kt","sp","pl","tq","sq","gq","aq","ik"];
+const HK=["tab","rk","sz","kt","ko","sp","pl","tq","sq","gq","aq","ik"];
 const hd=()=>(history.state&&history.state.d)||0;
 function snap(d){const s={y:scrollY,d};HK.forEach(k=>s[k]=st[k]);return s}
 function mark(){try{history.replaceState(snap(hd()),"")}catch(_){}}
@@ -3225,7 +3229,7 @@ document.addEventListener("click",e=>{
     const el=document.getElementById(sid(sl.dataset.skl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const gl=e.target.closest("[data-tgl]");if(gl){e.preventDefault();st.tab="tg";st.gq="";save();document.getElementById("p-tg").innerHTML="";show();
     const el=document.getElementById(gid(gl.dataset.tgl));if(el){el.scrollIntoView({block:"center"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
-  const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.sp=st.pl="all";save();render();show();
+  const go=e.target.closest("[data-go]");if(go){e.preventDefault();st.tab="mon";st.rk=st.sz=st.kt=st.ko=st.sp=st.pl="all";save();render();show();
     const el=document.getElementById("m"+go.dataset.go);if(el){el.scrollIntoView({block:"start"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}push();return}
   const t=e.target.closest("[data-k]");if(!t)return;
   st[t.dataset.k]=t.dataset.v;save();if(t.dataset.k==="ik"){show();return}render();
