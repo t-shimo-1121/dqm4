@@ -13,7 +13,7 @@
       bs … ステータスの基礎上限 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ]（サイズ・行動回数の補正前。シミュタブのステータス計算に使う。無いモンスターはステータス未対応）。モンスタータブの六角形グラフにも使う
       br … bs の全モンスター中の順位 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ, 総合]。全体の数は BS_N。出典は GameWith の各モンスターのページ（2026年12月末時点）
       kg … 組み合わせ候補 [["名前", "系統"], …]  hb … 生息地 [地域, …]（無い時は空）
-  ・カードには dr（ドロップ）・sk／sv（スキル）・特性の解放Lv は出しません（スキルタブ・特性タブなどで使うのでデータは残す）。カードの特性の説明は TK、短くしたい時は TKS
+  ・カードには dr（ドロップ）・kg（組み合わせ候補）・hb（生息地）・sk／sv（スキル）・特性の解放Lv は出しません（スキルタブ・特性タブなどで使うのでデータは残す）。カードの特性の説明は TK、短くしたい時は TKS
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
   ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR。先頭の「最適な祖父母」は plBest で計算）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
@@ -39,7 +39,7 @@
 :root{
   --paper:hsl(40 30% 94%);--sheet:hsl(40 46% 99%);--ink:hsl(40 20% 16%);--mute:hsl(40 10% 40%);
   --line:hsl(40 22% 84%);--accent:hsl(205 45% 34%);--soft:hsl(205 45% 93%);--tint:hsl(40 34% 90%);
-  --dots:hsla(40,25%,45%,.10);--radar:hsl(140 55% 40%);--hi:hsl(352 70% 46%);--lo:hsl(210 75% 44%);--grid:hsl(40 18% 80%);
+  --dots:hsla(40,25%,45%,.10);--radar:hsl(140 55% 40%);--szl:hsl(44 100% 43%);--hi:hsl(352 70% 46%);--lo:hsl(210 75% 44%);--grid:hsl(40 18% 80%);
   --f:"BIZ UDPGothic",sans-serif;
   /* 文字の大きさは4段階だけ。強調は太字、補足は細字と色で */
   --fs-s:1.06rem;--fs-m:1.16rem;--fs-l:1.36rem;--fs-xl:1.7rem;
@@ -51,7 +51,7 @@
 @media (prefers-color-scheme:dark){:root{
   --paper:hsl(40 12% 11%);--sheet:hsl(40 11% 15%);--ink:hsl(40 18% 93%);--mute:hsl(40 8% 66%);
   --line:hsl(40 10% 27%);--accent:hsl(205 50% 66%);--soft:hsl(205 30% 20%);--tint:hsl(40 12% 19%);
-  --dots:hsla(40,20%,70%,.07);--radar:hsl(140 50% 52%);--hi:hsl(352 85% 70%);--lo:hsl(210 85% 70%);--grid:hsl(40 10% 32%);color-scheme:dark}}
+  --dots:hsla(40,20%,70%,.07);--radar:hsl(140 50% 52%);--szl:hsl(46 95% 56%);--hi:hsl(352 85% 70%);--lo:hsl(210 85% 70%);--grid:hsl(40 10% 32%);color-scheme:dark}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dots) 1.1px,transparent 1.1px);background-size:22px 22px;
@@ -85,6 +85,9 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .rk.D{background:var(--rD)}.rk.E{background:var(--rE)}.rk.F{background:var(--rF)}.rk.G{background:var(--rG)}
 .rk.sm{font-size:var(--fs-s)}
 .sz{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding-inline:3px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);font-weight:700;font-size:var(--fs-s);line-height:1;flex:none}
+
+/* Lサイズはゲームと同じ濃いめの黄色 */
+.sz.L{color:var(--szl);border-color:var(--szl)}
 
 /* モンスターのカード */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
@@ -139,6 +142,7 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .radar .lb{fill:var(--mute);font-family:var(--f);font-weight:700}
 .radar .vl{fill:var(--ink);font-family:var(--f);font-weight:700;stroke:var(--tint);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 .radar .bv{fill:var(--ink);font-family:var(--f);font-weight:700}
+.radar .bv.on,.radar .bv.on .lb{fill:var(--accent)}
 .radar .rn{fill:var(--mute);font-family:var(--f);font-weight:700}
 .radar .rn.s{fill:var(--hi)}
 .radar .rn.c{stroke:var(--tint);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
@@ -244,6 +248,7 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .ts .tl2{color:var(--mute)}
 .ts b{font-variant-numeric:tabular-nums}
 /* 耐性の色：軽減→激減→無効(100)→125以上 の順に青が濃くなる */
+.ts.ke,.ts.ge,.ts.ja{color:hsl(30 10% 16%)} /* 背景が明るい色なので、ダークモードでも文字は濃い色 */
 .ts.ke{background:hsl(208 70% 93%)}.ts.ke .tl2{color:hsl(208 60% 38%)}
 .ts.ge{background:hsl(208 70% 80%)}.ts.ge .tl2{color:hsl(208 70% 26%);font-weight:700}
 .ts.mu{background:hsl(212 62% 52%);color:#fff}.ts.mu .tl2,.ts.mu .tn{color:#fff;font-weight:700}
@@ -1744,7 +1749,7 @@ const BS_R=[[1200,1500],[220,660],[330,730],[260,740],[230,710],[220,850]];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const rk=(r,c="")=>`<span class="rk ${r} ${c}">${r}</span>`;
-const sz=s=>`<span class="sz">${esc(s)}</span>`;
+const sz=s=>`<span class="sz${s==="L"?" L":""}">${esc(s)}</span>`;
 
 /* 状態（並べ替え・絞り込み）はこの端末に覚えておく */
 let st={ik:"",aq:"",sq:"",gq:"",tq:"",tab:"mon",sort:"no",rk:"all",sz:"all",kt:"all",sp:"all",pl:"all",fp:["",""],fg:["","","",""],fv:20};
@@ -1772,7 +1777,7 @@ function radar(m){
   const TX=[[cx,19,"middle"],[W-2,72,"end"],[W-2,156,"end"],[cx,H-23,"middle"],[2,156,"start"],[2,72,"start"]];
   ORDER.forEach((k,i)=>{
     const[x,y,an]=TX[i];
-    s+=`<text class="bv" x="${x}" y="${y}" font-size="${FS}" text-anchor="${an}"><tspan class="lb" font-size="13">${GR_L[k]}</tspan> ${v[k]}</text>`;
+    s+=`<text class="bv${st.sort==="s"+k?" on":""}" x="${x}" y="${y}" font-size="${FS}" text-anchor="${an}"><tspan class="lb" font-size="13">${GR_L[k]}</tspan> ${v[k]}</text>`;
     if(r)s+=`<text class="rn${rc(r[k])}" x="${x}" y="${y+17}" font-size="14" text-anchor="${an}">${r[k]}位</text>`;
   });
   s+=`<text class="tl" x="${cx}" y="${cy-13}" font-size="12" text-anchor="middle">総合</text>`;
@@ -1787,10 +1792,10 @@ function bar(){
   const sizes=[...new Set(M.map(m=>m.sz))];
   const b=(k,v,t)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${st[k]===v}">${t}</button>`;
   return `<div class="sorter"><span class="lb">並び</span>${b("sort","no","番号")}${b("sort","rk","ランク")}${b("sort","bs","総合値")}</div>`+
+    `<div class="sorter"><span class="lb">高い順</span>${GR_L.map((l,i)=>b("sort","s"+i,l)).join("")}</div>`+
     `<div class="sorter"><span class="lb">ランク</span>${b("rk","all","すべて")}${ranks.map(r=>b("rk",r,r)).join("")}</div>`+
     `<div class="sorter"><span class="lb">サイズ</span>${b("sz","all","すべて")}${sizes.map(s=>b("sz",s,s)).join("")}`+
-    `</div><div class="sorter"><span class="lb">配合</span><button class="spb" data-k="sp" data-v="${st.sp==="1"?"all":"1"}" aria-pressed="${st.sp==="1"}">${SPX}特殊配合</button>`+
-    `<button class="spb" data-k="pl" data-v="${st.pl==="1"?"all":"1"}" aria-pressed="${st.pl==="1"}">${PLX}プラス値配合</button></div>`+
+    `</div>`+
     `<div class="sorter kr"><span class="lb">系統</span>${b("kt","all","すべて")}${[...KEI,"？？？"].filter(k=>M.some(m=>m.kt===k)).map(k=>`<button class="kb" data-k="kt" data-v="${k}" aria-pressed="${st.kt===k}">${ktq(k)}</button>`).join("")}</div>`+
     `<p style="margin:6px 0 10px;font-size:var(--fs-s);line-height:1.5;color:var(--mute)">六角形はステータス基礎上限値（サイズ・行動回数・メタルボディの補正前）。順位は全${BS_N}体中で、<span style="color:var(--hi);font-weight:700">赤</span>は50位以内です（GameWith調べ・2026年12月末時点）。</p>`;
 }
@@ -1916,17 +1921,16 @@ function card(m){
   ${m.mm?`<div class="blk"><span class="sec">まめちしき</span><p class="mm">${esc(m.mm)}</p></div>`:""}
   <div class="blk"><span class="sec">特性</span>${trRows(m.tr)}${m.lt?trRows(m.lt,1):""}</div>
   ${tsGrid(m.ts,m.no)}
-  ${m.kg?`<div class="blk"><span class="sec">組み合わせ候補</span><div class="kg">${m.kg.length?m.kg.map(([n,k])=>`<span>${ktq(k)}${esc(n)}</span>`).join(""):'<span class="note">なし</span>'}</div></div>`:""}
-  ${m.hb?`<div class="blk"><span class="sec">生息地</span><div>${m.hb.length?m.hb.map(esc).join("、"):'<span class="note">生息している地域はありません</span>'}</div></div>`:""}
 </article>`;
 }
 
 function render(){
   document.getElementById("cnt").textContent=M.length;
   document.getElementById("bar").innerHTML=bar();
-  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt)&&(st.sp==="all"||m.sp)&&(st.pl==="all"||m.pl));
+  let L=M.filter(m=>(st.rk==="all"||m.rk===st.rk)&&(st.sz==="all"||m.sz===st.sz)&&(st.kt==="all"||m.kt===st.kt));
   const ri=r=>RANKS.indexOf(r);const zn=(a,b)=>(a.zk||9999)-(b.zk||9999)||a.no-b.no;
   if(st.sort==="rk")L=[...L].sort((a,b)=>ri(a.rk)-ri(b.rk)||zn(a,b));
+  else if(/^s[0-5]$/.test(st.sort)){const k=+st.sort[1];L=[...L].sort((a,b)=>(b.bs?b.bs[k]:0)-(a.bs?a.bs[k]:0)||sum(b.bs||[])-sum(a.bs||[])||zn(a,b))}
   else if(st.sort==="bs")L=[...L].sort((a,b)=>sum(b.bs||[])-sum(a.bs||[])||zn(a,b));
   else L=[...L].sort(zn);
   document.getElementById("list").innerHTML=L.map(card).join("")||`<p class="empty">あてはまるモンスターがいません</p>`;
