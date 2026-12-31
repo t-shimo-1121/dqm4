@@ -13,6 +13,7 @@
       bs … ステータスの基礎上限 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ]（サイズ・行動回数の補正前。シミュタブのステータス計算に使う。無いモンスターはステータス未対応）。モンスタータブの六角形グラフにも使う
       br … bs の全モンスター中の順位 [最大HP, 最大MP, 攻撃力, 守備力, すばやさ, かしこさ, 総合]。全体の数は BS_N。出典は GameWith の各モンスターのページ（2026年12月末時点）
       kg … 組み合わせ候補 [["名前", "系統"], …]  hb … 生息地 [地域, …]（無い時は空）
+  ・カードには dr（ドロップ）・sk／sv（スキル）・特性の解放Lv は出しません（スキルタブ・特性タブなどで使うのでデータは残す）。カードの特性の説明は TK、短くしたい時は TKS
   ・no は登録順の通し番号（イラストのファイル名やリンクに使う）
   ・イラストは images/monster/ に no を3桁にした名前で置きます（例：001.png）。無いモンスターは「イラスト準備中」になります
   ・タブは「モンスター」（一覧）・「系統」（系統ボーナス・配合・特攻・傾向。系統ごとの傾向は KTR。先頭の「最適な祖父母」は plBest で計算）・「スキル」（覚える特技は SK）・「アクセ」（アクセサリー強化屋で追加する特性は AC）・「特性」（効果は TK。モンスターの特性名を押すと説明に飛ぶ）・「育成」（性格ごとの能力の補正は SEI）・「育成済」（育てた個体は IKU）
@@ -101,6 +102,13 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .illust.none .ph{display:block}
 .sec{display:block;margin:0 0 2px;font-size:var(--fs-s);font-weight:700;color:var(--accent);border-bottom:2px solid var(--accent)}
 .blk{margin-top:12px}
+.card .blk{margin-top:8px}
+/* カードの特性：名前と短い説明を続けて出す */
+.ctr{padding:2px 0;line-height:1.4;letter-spacing:-.02em;font-size:var(--fs-s);border-bottom:1px solid var(--line)}
+.ctr:last-child{border-bottom:0}
+.ctr .tl{font-weight:700;margin-right:.5em}
+.ctr .sz{font-size:.8em;margin-right:5px;vertical-align:.1em}
+.ctr>span:last-child{color:var(--mute)}
 .sk{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700;padding:2px}
 .plus{flex:none;margin-left:auto;font-weight:700;font-size:var(--fs-s);line-height:1.3;color:#fff;background:var(--hi);border-radius:99px;padding:0 8px;font-variant-numeric:tabular-nums}
 .tr{margin-top:12px}
@@ -243,6 +251,10 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .ts.mu .sb,.ts.mx .sb{color:hsl(210 60% 90%)}.ts.mu .sb i.up,.ts.mx .sb i.up{color:#fff}
 .ts.ja{background:hsl(352 70% 92%)}.ts.ja .tl2{color:hsl(352 65% 42%);font-weight:700}
 .tsg.sim{grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));margin-bottom:8px}
+/* カードの耐性：1項目を1行に */
+.tsg.one{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+@media(min-width:760px){.card .tsg.one{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}}
+.tsg.one .ts{display:flex;gap:0;justify-content:space-between;padding:1px 4px;border-radius:6px;white-space:nowrap;letter-spacing:-.03em}
 .ts .sb{grid-column:1/-1;font-size:.86em;color:var(--mute);font-variant-numeric:tabular-nums}
 .ts .sb i{font-style:normal;font-weight:700;margin-left:3px}
 .ts .sb i.up,.kp b.up{color:var(--hi)}.ts .sb i.dn,.kp b.dn{color:var(--lo)}
@@ -1786,31 +1798,123 @@ function bar(){
 /* ===== カード ===== */
 const img=m=>{const f=`images/monster/${String(m.no).padStart(3,"0")}.png`;
   return `<div class="illust"><img src="${f}" alt="${esc(m.nm)}" loading="lazy" onerror="this.parentNode.classList.add('none');this.remove()"><span class="ph">イラスト準備中<br>${f}</span></div>`};
-function trRows(list){
-  return list.map(([n,lv])=>`<tr><td class="n"><a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a></td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`).join("");
+/* カードの特性の短い説明。TKS にあればそれを、コツ・ブレイクは自動、それ以外は特性タブの説明（TK）。スマホで1行に収まる長さ（名前と合わせて18字くらい）にする */
+const TKS={
+"1〜2回行動":"時々2回・上限少し減",
+"1〜3回行動":"時々2〜3回・上限減",
+"2回行動":"毎回2回・上限減",
+"2〜3回行動":"毎回2〜3回・上限減",
+"いきなりインテ":"開幕たまに賢さアップ",
+"いきなりスカラ":"開幕たまに守備アップ",
+"いきなりバイキルト":"開幕たまに攻撃増",
+"いきなりピオラ":"開幕たまに早さアップ",
+"いきなりマホカンタ":"開幕たまに呪文反射",
+"いてつくはどう":"たまに敵の強化を消す",
+"いやがらせ":"弱体が長持ち＋封じ等追加",
+"おいうち":"状態異常の敵に大ダメージ",
+"おだてじょうず":"強化が長持ち＋反射等",
+"おもてなし":"たまに仲間を強化",
+"きょうせんし":"混乱中も敵に会心攻撃",
+"くじけぬ心":"まれにHP1で耐える",
+"こんらん攻撃":"攻撃でたまに混乱",
+"しっぺがえし":"受けた状態異常を返す",
+"ちからため":"ときどき力をためる",
+"てんしのきまぐれ":"たまに生き返る",
+"てんしの音色":"倒れると仲間にリザオラル",
+"とうそうほんのう":"HP半分以下で火力増",
+"ときどきまもりの霧":"たまにまもりの霧",
+"ときどきインテ":"たまに賢さアップ",
+"ときどきスカラ":"たまに守備アップ",
+"ときどきバイキルト":"たまに攻撃アップ",
+"ときどきピオラ":"たまに早さアップ",
+"どくどくボディ":"触れた敵をたまに毒",
+"どく攻撃":"攻撃でたまに毒",
+"ねがえり":"眠り中に敵全体を攻撃",
+"ねむり攻撃":"攻撃でたまに眠り",
+"ひかりのはどう":"たまに自動で使う",
+"やみのはどう":"たまに自動で使う",
+"ふっかつの祈り":"倒れた仲間を1体蘇生",
+"ぼうえいほんのう":"HP半分以下で被害減",
+"みかわしアップ大":"かなり避けやすい",
+"みかわしアップ超":"さらに避けやすい",
+"やいばのボディ":"直接攻撃を1/4反射",
+"れんぞく×2":"直接攻撃が2回当たる",
+"れんぞく×3":"直接攻撃が3回当たる",
+"れんぞく×6":"直接攻撃が6回当たる",
+"わるあがき":"倒した相手にダメージ",
+"最後のあがき":"倒れると敵全体に攻撃",
+"最後の息吹":"倒れると仲間を大強化",
+"アンチみかわし":"身かわしを無効化",
+"キラキラボディ":"悪い効果をたまに防ぐ",
+"ギャンブルボディ":"直接攻撃をたまに無効",
+"ザキ攻撃":"攻撃でたまに即死",
+"ショック攻撃":"攻撃でたまに行動不能",
+"スモールキラー":"Sサイズに大ダメージ",
+"ラージキラー":"Lサイズに大ダメージ",
+"スヤスヤボディ":"触れた敵をたまに眠り",
+"ビリビリボディ":"触れた敵をたまにマヒ",
+"デスボディ":"触れた敵をたまにHP1",
+"マホキテボディ":"触れた敵のMPを吸収",
+"マホトラ攻撃":"攻撃でたまにMP吸収",
+"マヒ攻撃":"攻撃でたまにマヒ",
+"セラピー":"仲間の毒・マヒ・休みを治す",
+"ツッコミ":"仲間の眠り・混乱を治す",
+"医術士":"仲間の状態異常を治す",
+"パワードレイン":"攻撃で能力を吸い取る",
+"ピンチで会心":"HP半分以下で会心増",
+"ピンチで魔力暴走":"HP半分以下で暴走増",
+"ファイターズハイ":"会心で攻撃力大アップ",
+"フットワーク":"たまに早さ・回避アップ",
+"プレッシャー":"まれに敵を行動不能に",
+"ラブリー":"まれに敵を行動不能に",
+"メタルキラー":"メタルにもダメージ減なし",
+"メタルボディ":"被ダメ・HP1/3、消費MP2倍",
+"ラストスタンド":"1回だけHP1で耐える",
+"ロケットスタート":"3Rまで1.2倍、後0.9倍",
+"秘めたるチカラ":"3R・6Rに能力アップ",
+"背水の陣":"HPが減るほど火力増",
+"会心完全ガード":"会心・暴走を全部防ぐ",
+"会心率アップ大":"会心がけっこう出る",
+"会心率アップ超":"会心がかなり出る",
+"魔力暴走率アップ大":"暴走が起きやすい",
+"魔力暴走率アップ超":"かなり起きやすい",
+"全体攻撃":"1体攻撃が敵全体に当たる",
+"全ガードブレイク":"状態異常が効きやすい",
+"弱体化ブレイク大":"弱体化が効きやすい",
+"心眼":"防御・みがわりを無視",
+"癒やしの大力":"たまに全員HP大回復",
+"魔力の強風":"たまに全員のMP回復",
+"魔力の風":"たまに全員のMP少し回復",
+"星のおくりもの":"たまに能力1つ大アップ",
+"根に持つタイプ":"倒した敵を止めて弱体化",
+"聖なる癒やし":"仲間を回復（詳細未確認）",
+"聖なる護り":"開幕たまにバリアと霧",
+"超スライムキラー":"スライム系に3倍",
+"回復のコツ":"回復量アップ・消費MP減"
+};
+const tks=n=>{
+  if(TKS[n])return TKS[n];
+  let x=/^(.+)のコツ$/.exec(n);if(x)return "威力アップ・消費MP減";
+  x=/^(.+)ブレイク大$/.exec(n);if(x)return TS_L.indexOf(x[1])>-1&&TS_L.indexOf(x[1])<9?`敵の${x[1]}耐性を下げる`:`${x[1]}が効きやすい`;
+  return TK[n]?TK[n][1]:"効果はまだ未登録";
+};
+function trRows(list,l){
+  return list.map(([n])=>`<div class="ctr">${l?sz("L"):""}<a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a><span>${esc(tks(n))}</span></div>`).join("");
 }
+const TS_C=["火","水","風","地","爆発","氷結","電撃","光","闇","弱体","幻惑","封じ","MP吸","混乱","眠り","マヒ","休み","毒","即死"]; // カードの1行表示用の短い名前
 const TS_L=["火","水","風","地","爆発","氷結","電撃","光","闇","弱体化","幻惑","封じ","MP吸収","混乱","眠り","マヒ","休み","毒","即死"];
 const tsLv=v=>v>100?["回復","mx"]:v>=100?["無効","mu"]:v>=50?["激減","ge"]:v>0?["軽減","ke"]:v<0?["弱点","ja"]:["普通","fu"];
 function tsGrid(t,no){
   if(!t)return `<div class="blk"><span class="sec">耐性</span><div class="mm">耐性はまだ未登録です</div></div>`;
-  const cell=i=>{if(t[i]==null)return `<div class="ts fu"><span class="tn">${TS_L[i]}</span><span class="tl2">未登録</span><b>-</b></div>`;const[l,c]=tsLv(t[i]);return `<div class="ts ${c}"><span class="tn">${TS_L[i]}</span><span class="tl2">${l}</span><b>${t[i]}</b></div>`};
-  return `<div class="blk"><span class="sec">耐性${no&&ikOf(no)?`<a class="tl smg" href="#" data-simgo="${no}">シミュで試す</a>`:""}</span><div class="tsg">${[...Array(9).keys()].map(cell).join("")}</div><div class="tsg">${[9,10,11,12].map(cell).join("")}</div><div class="tsg">${[13,14,15,16,17,18].map(cell).join("")}</div></div>`;
-}
-function svList(m){
-  const L=m.sv||SK[m.sk[0]];if(!L)return"";
-  return `<div class="mvs mv2">${L.map(([t,sp])=>`<span class="mv ${skc(t)[0]}"><b>${sp}</b>${esc(t)}</span>`).join("")}</div>`;
+  const cell=i=>{const[l,c]=t[i]==null?["未登録","fu"]:tsLv(t[i]);return `<div class="ts ${c}" title="${TS_L[i]}"><span class="tn">${TS_C[i]}</span><span class="tl2">${l}</span><b>${t[i]==null?"":t[i]}</b></div>`};
+  return `<div class="blk"><span class="sec">耐性${no&&ikOf(no)?`<a class="tl smg" href="#" data-simgo="${no}">シミュで試す</a>`:""}</span><div class="tsg one">${TS_L.map((_,i)=>cell(i)).join("")}</div></div>`;
 }
 function card(m){
   return `<article class="card box" id="m${m.no}">
   <div class="c-t">${rk(m.rk)}${ktq(m.kt)}<span class="nm${[...m.nm].length>=8?" long":""}">${esc(m.nm)}</span>${sz(m.sz)}${m.sp?SPX:""}${m.pl?PLX:""}<span class="no">No.${m.zk?String(m.zk).padStart(3,"0"):"？？？"}</span></div>
   <div class="c-m">${img(m)}${radar(m)}</div>
-  ${m.dr?`<div class="blk dr"><span class="sec">ドロップ</span><div><span class="dl">ノーマル</span>${esc(m.dr[0])}</div><div><span class="dl">レア</span>${esc(m.dr[1])}</div></div>`:""}
   ${m.mm?`<div class="blk"><span class="sec">まめちしき</span><p class="mm">${esc(m.mm)}</p></div>`:""}
-  <div class="blk"><span class="sec">スキル</span><div class="sk">${m.sk.map(s=>`<a class="tl" href="#${sid(s)}" data-skl="${esc(s)}">${esc(s)}</a>`).join("")}</div>${svList(m)}</div>
-  <div class="tr"><span class="sec">特性</span><table>
-    <tr class="g"><td>通常</td><td class="lv">解放Lv</td></tr>${trRows(m.tr)}
-    ${m.lt&&m.lt.length?`<tr class="g"><td><span class="gl-t">${sz("L")}サイズ特性</span></td><td></td></tr>${trRows(m.lt)}`:""}
-  </table></div>
+  <div class="blk"><span class="sec">特性</span>${trRows(m.tr)}${m.lt?trRows(m.lt,1):""}</div>
   ${tsGrid(m.ts,m.no)}
   ${m.kg?`<div class="blk"><span class="sec">組み合わせ候補</span><div class="kg">${m.kg.length?m.kg.map(([n,k])=>`<span>${ktq(k)}${esc(n)}</span>`).join(""):'<span class="note">なし</span>'}</div></div>`:""}
   ${m.hb?`<div class="blk"><span class="sec">生息地</span><div>${m.hb.length?m.hb.map(esc).join("、"):'<span class="note">生息している地域はありません</span>'}</div></div>`:""}
@@ -2125,6 +2229,7 @@ const TK={
 "ロケットスタート":["HPやラウンドで変わる","3ラウンド目まで与えるダメージが増え（1.2倍）、4ラウンド目からは減る（0.9倍）"],
 "秘めたるチカラ":["HPやラウンドで変わる","3ラウンド目から攻撃・守備・すばやさ・かしこさが上がり、6ラウンド目からさらに上がる"],
 "ねがえり":["HPやラウンドで変わる","眠っている間、敵全体を攻撃する"],
+"心眼":["キラー・特攻","敵の防御・みがわりを無視して攻撃する"],
 "プレッシャー":["HPやラウンドで変わる","戦闘中、まれに敵を1ターン動けなくする"],
 "ラブリー":["HPやラウンドで変わる","戦闘中、まれに敵を1ターン動けなくする"],
 "くじけぬ心":["倒れた時・復活","倒されるダメージを受けても、まれにHP1で耐える"],
