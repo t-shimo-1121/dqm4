@@ -147,9 +147,9 @@ h1{font-weight:700;font-size:var(--fs-xl);line-height:1.2;margin:0;letter-spacin
 .radar .lb{fill:var(--mute);font-family:var(--f);font-weight:700}
 .radar .vl{fill:var(--ink);font-family:var(--f);font-weight:700;stroke:var(--tint);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 .radar .bv{fill:var(--ink);font-family:var(--f);font-weight:700}
-.radar .bv.on,.radar .bv.on .lb{fill:var(--accent)}
+.radar .bv.on{fill:var(--accent)}
 .radar .rn{fill:var(--mute);font-family:var(--f);font-weight:700}
-.radar .rn.s{fill:var(--hi)}
+.radar .rn.s{fill:var(--hi)}.radar .rn.w{fill:var(--lo)}
 .radar .rn.c{stroke:var(--tint);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
 .radar .frame{fill:var(--tint);stroke:var(--grid);stroke-width:1.5}
 .radar .gl{fill:none;stroke:var(--grid);stroke-width:1}
@@ -260,11 +260,13 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .ts.mx{background:hsl(218 68% 30%);color:#fff}.ts.mx .tl2,.ts.mx .tn{color:#fff;font-weight:700}
 .ts.mu .sb,.ts.mx .sb{color:hsl(210 60% 90%)}.ts.mu .sb i.up,.ts.mx .sb i.up{color:#fff}
 .ts.ja{background:hsl(352 70% 92%)}.ts.ja .tl2{color:hsl(352 65% 42%);font-weight:700}
-.tsg.sim{grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));margin-bottom:8px}
+.tsg.sim{grid-template-columns:repeat(auto-fill,minmax(5.2em,1fr));margin-bottom:8px}
 /* カードの耐性：1項目を1行に */
 .tsg.one{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
 @media(min-width:760px){.card .tsg.one{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
 .tsg.one .ts{display:flex;gap:0;justify-content:space-between;padding:1px 4px;border-radius:6px;white-space:nowrap;letter-spacing:-.03em}
+/* シミュの耐性：名前と数値を1行に、内訳をその下に */
+.ts.nm1 .tn{grid-column:auto}
 .ts .sb{grid-column:1/-1;font-size:.86em;color:var(--mute);font-variant-numeric:tabular-nums}
 .ts .sb i{font-style:normal;font-weight:700;margin-left:3px}
 .ts .sb i.up,.kp b.up{color:var(--hi)}.ts .sb i.dn,.kp b.dn{color:var(--lo)}
@@ -2236,7 +2238,7 @@ try{Object.assign(st,JSON.parse(localStorage.getItem("dqm4")||"{}"))}catch(e){}
 if(st.sort==="gr")st.sort="bs"; // 以前の「成長度」順は「総合値」順に置き換え
 const save=()=>{try{localStorage.setItem("dqm4",JSON.stringify(st))}catch(e){}};
 
-/* ===== ステータス基礎上限値の六角形：ゲームと同じ並び（上から時計回りに HP・MP・賢・早・守・攻）、角の外に値と順位（50位以内は赤） ===== */
+/* ===== ステータス基礎上限値の六角形：ゲームと同じ並び（上から時計回りに HP・MP・賢・早・守・攻）、角の外に値と順位（50位以内は赤、下から50位以内は青）。能力名は出さない ===== */
 const ORDER=[0,1,5,4,3,2];
 function radar(m){
   const v=m.bs,r=m.br;
@@ -2246,7 +2248,7 @@ function radar(m){
   const P=a=>a.map(n=>n.toFixed(1)).join(",");
   const poly=f=>[0,1,2,3,4,5].map(i=>P(pt(i,f))).join(" ");
   const rf=k=>Math.min(1,Math.max(.05,(v[k]-BS_R[k][0])/(BS_R[k][1]-BS_R[k][0])));
-  const rc=n=>n<=50?" s":"";
+  const rc=n=>n<=50?" s":n>BS_N-50?" w":"";
   let s=`<svg class="radar" viewBox="0 0 ${W} ${H}" role="img" aria-label="ステータス基礎上限値：${GR_L.map((l,i)=>l+v[i]+(r?`（${r[i]}位）`:"")).join("、")}、総合${sum(v)}${r?`（${r[6]}位／${BS_N}体中）`:""}">`;
   s+=`<polygon class="frame" points="${poly(1)}"/>`;
   [.25,.5,.75].forEach(f=>s+=`<polygon class="gl" points="${poly(f)}"/>`);
@@ -2256,12 +2258,11 @@ function radar(m){
   const TX=[[cx,19,"middle"],[W-2,72,"end"],[W-2,156,"end"],[cx,H-23,"middle"],[2,156,"start"],[2,72,"start"]];
   ORDER.forEach((k,i)=>{
     const[x,y,an]=TX[i];
-    s+=`<text class="bv${st.sort==="s"+k?" on":""}" x="${x}" y="${y}" font-size="${FS}" text-anchor="${an}"><tspan class="lb" font-size="13">${GR_L[k]}</tspan> ${v[k]}</text>`;
+    s+=`<text class="bv${st.sort==="s"+k?" on":""}" x="${x}" y="${y}" font-size="${FS}" text-anchor="${an}">${v[k]}</text>`;
     if(r)s+=`<text class="rn${rc(r[k])}" x="${x}" y="${y+17}" font-size="14" text-anchor="${an}">${r[k]}位</text>`;
   });
-  s+=`<text class="tl" x="${cx}" y="${cy-13}" font-size="12" text-anchor="middle">総合</text>`;
-  s+=`<text class="tv" x="${cx}" y="${cy+5}" font-size="${FS}" text-anchor="middle">${sum(v)}</text>`;
-  if(r)s+=`<text class="rn c${rc(r[6])}" x="${cx}" y="${cy+22}" font-size="14" text-anchor="middle">${r[6]}位</text>`;
+  s+=`<text class="tv" x="${cx}" y="${cy-2}" font-size="${FS}" text-anchor="middle">${sum(v)}</text>`;
+  if(r)s+=`<text class="rn c${rc(r[6])}" x="${cx}" y="${cy+15}" font-size="14" text-anchor="middle">${r[6]}位</text>`;
   return s+"</svg>";
 }
 
@@ -2277,7 +2278,7 @@ function bar(){
     `</div>`+
     `<div class="sorter ko"><span class="lb">行動</span>${b("ko","all","すべて")}${KO.map(k=>b("ko",k,k.replace("回行動",k==="2回行動"?"回":""))).join("")}</div>`+
     `<div class="sorter kr"><span class="lb">系統</span>${b("kt","all","すべて")}${[...KEI,"？？？"].filter(k=>M.some(m=>m.kt===k)).map(k=>`<button class="kb" data-k="kt" data-v="${k}" aria-pressed="${st.kt===k}">${ktq(k)}</button>`).join("")}</div>`+
-    `<p style="margin:6px 0 10px;font-size:var(--fs-s);line-height:1.5;color:var(--mute)">六角形はステータス基礎上限値（サイズ・行動回数・メタルボディの補正前）。順位は全${BS_N}体中で、<span style="color:var(--hi);font-weight:700">赤</span>は50位以内です（2026年12月末時点）。イラストの無い66体は、<a href="https://game-cap.com/dqm4/" target="_blank" rel="noopener">game-cap</a>・<a href="https://gameconductor.com/dqm4/monster/" target="_blank" rel="noopener">ビアンカ・フローラ</a>のデータを参考にしました。</p>`;
+    `<p style="margin:6px 0 10px;font-size:var(--fs-s);line-height:1.5;color:var(--mute)">六角形はステータス基礎上限値（サイズ・行動回数・メタルボディの補正前）。上から時計回りに HP・MP・賢さ・素早さ・守備・攻撃、中央が総合です。順位は全${BS_N}体中で、<span style="color:var(--hi);font-weight:700">赤</span>はベスト50、<span style="color:var(--lo);font-weight:700">青</span>はワースト50です（2026年12月末時点）。イラストの無い66体は、<a href="https://game-cap.com/dqm4/" target="_blank" rel="noopener">game-cap</a>・<a href="https://gameconductor.com/dqm4/monster/" target="_blank" rel="noopener">ビアンカ・フローラ</a>のデータを参考にしました。</p>`;
 }
 
 /* ===== カード ===== */
@@ -3544,7 +3545,7 @@ ${tbl}</div>`;
 function simGrid(r){
   const cell=i=>{const pre=r.fin[i],v=pre-(r.br?SIM.BREAK:0),[l,c]=simLv(v,i),a=r.add[i];
     const dp=r.br&&pre>=SIM.KEEP&&v<SIM.KEEP;
-    return `<div class="ts ${c}${dp?" dp":""}"><span class="tn">${TS_L[i]}</span><span class="tl2">${l}</span><b>${v}</b><span class="sb">元${r.base[i]}${a?`<i class="${a>0?"up":"dn"}">${a>0?"＋":"－"}${Math.abs(a)}</i>`:""}${r.br?`<i class="dn">－${SIM.BREAK}</i>`:""}</span></div>`};
+    return `<div class="ts nm1 ${c}${dp?" dp":""}" title="${TS_L[i]}：${l}"><span class="tn">${TS_C[i]}</span><b>${v}</b><span class="sb">元${r.base[i]}${a?`<i class="${a>0?"up":"dn"}">${a>0?"＋":"－"}${Math.abs(a)}</i>`:""}${r.br?`<i class="dn">－${SIM.BREAK}</i>`:""}</span></div>`};
   const row=L=>`<div class="tsg sim">${L.map(cell).join("")}</div>`;
   return `<span class="sec">属性</span>${row([...Array(9).keys()])}<span class="sec">弱体・妨害</span>${row([9,10,11,12])}<span class="sec">状態異常</span>${row([13,14,15,16,17,18])}`;
 }
