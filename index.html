@@ -262,8 +262,8 @@ a.tl{color:inherit;text-decoration:underline dotted var(--grid);text-underline-o
 .ts.ja{background:hsl(352 70% 92%)}.ts.ja .tl2{color:hsl(352 65% 42%);font-weight:700}
 .tsg.sim{grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));margin-bottom:8px}
 /* カードの耐性：1項目を1行に */
-.tsg.one{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-@media(min-width:760px){.card .tsg.one{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}}
+.tsg.one{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+@media(min-width:760px){.card .tsg.one{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
 .tsg.one .ts{display:flex;gap:0;justify-content:space-between;padding:1px 4px;border-radius:6px;white-space:nowrap;letter-spacing:-.03em}
 .ts .sb{grid-column:1/-1;font-size:.86em;color:var(--mute);font-variant-numeric:tabular-nums}
 .ts .sb i{font-style:normal;font-weight:700;margin-left:3px}
@@ -2398,7 +2398,7 @@ const TS_L=["火","水","風","地","爆発","氷結","電撃","光","闇","弱�
 const tsLv=v=>v>100?["回復","mx"]:v>=100?["無効","mu"]:v>=50?["激減","ge"]:v>0?["軽減","ke"]:v<0?["弱点","ja"]:["普通","fu"];
 function tsGrid(t,no){
   if(!t)return `<div class="blk"><span class="sec">耐性</span><div class="mm">耐性はまだ未登録です</div></div>`;
-  const cell=i=>{const[l,c]=t[i]==null?["未登録","fu"]:tsLv(t[i]);return `<div class="ts ${c}" title="${TS_L[i]}"><span class="tn">${TS_C[i]}</span><span class="tl2">${l}</span><b>${t[i]==null?"":t[i]}</b></div>`};
+  const cell=i=>{const[l,c]=t[i]==null?["未登録","fu"]:tsLv(t[i]);return `<div class="ts ${c}" title="${TS_L[i]}：${l}"><span class="tn">${TS_C[i]}</span><b>${t[i]==null?"－":t[i]}</b></div>`};
   return `<div class="blk"><span class="sec">耐性${no&&ikOf(no)?`<a class="tl smg" href="#" data-simgo="${no}">シミュで試す</a>`:""}</span><div class="tsg one">${TS_L.map((_,i)=>cell(i)).join("")}</div></div>`;
 }
 function card(m){
