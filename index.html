@@ -3566,7 +3566,7 @@ function ikuCard(y){
   const m=mOf(y.no),reg=M.includes(m);
   const row=(n,l,lv)=>`<tr><td class="n"><span class="gl-t">${l}${TK[n]?`<a class="tl" href="#${tid(n)}" data-tr="${esc(n)}">${esc(n)}</a>`:esc(n)}</span></td><td class="lv">${lv?`Lv<b>${lv}</b>`:"－"}</td></tr>`;
   const fam=L=>`<div class="ks">${L.map(kn).join("")}</div>`;
-  const cells=y.ts.map((v,i)=>{const[l,c]=simLv(v,i);return `<div class="ts ${c}"><span class="tn">${TS_L[i]}</span><span class="tl2">${l}</span><b>${v}</b></div>`});
+  const cells=y.ts.map((v,i)=>{const[l,c]=simLv(v,i);return `<div class="ts ${c}" title="${TS_L[i]}：${l}"><span class="tn">${TS_C[i]}</span><b>${v}</b></div>`});
   return `<article class="card box iku" id="i${y.no}">
   <div class="c-t">${rk(m.rk)}${ktq(m.kt)}<span class="nm${[...m.nm].length>=8?" long":""}">${esc(m.nm)}</span>${sz(y.sz)}<span class="plus">＋${y.pv}</span></div>
   <div class="c-m">${img(m)}${stRadar({fin:y.cur})}</div>
@@ -3578,7 +3578,7 @@ function ikuCard(y){
     ${y.sz==="L"?`<tr class="g"><td><span class="gl-t">${sz("L")}サイズ特性</span></td><td></td></tr>${m.lt.map(([n,l])=>row(n,"",l)).join("")}`:""}
     <tr class="g"><td>アクセの特性</td><td></td></tr>${y.act.length?y.act.map(n=>row(n,"")).join(""):`<tr><td class="n"><span class="note">未確認</span></td><td></td></tr>`}
   </table></div>
-  <div class="blk"><span class="sec">耐性（スキル込み）</span><div class="tsg">${cells.slice(0,9).join("")}</div><div class="tsg">${cells.slice(9,13).join("")}</div><div class="tsg">${cells.slice(13).join("")}</div></div>
+  <div class="blk"><span class="sec">耐性（スキル込み）</span><div class="tsg one">${cells.join("")}</div></div>
   <div class="blk"><span class="sec">系図の系統${y.gk?'<span class="note">（ステータスから逆算）</span>':""}</span><dl class="ikd"><dt>両親</dt><dd>${fam(y.fp)}</dd><dt>祖父母</dt><dd>${fam(y.fg)}</dd></dl>${y.gn?`<p class="note">${esc(y.gn)}</p>`:""}</div>
   <div class="sorter ikb"><button data-simgo="${y.no}">シミュで試す</button>${reg?`<button data-go="${y.no}">図鑑を見る</button>`:""}</div>
 </article>`;
